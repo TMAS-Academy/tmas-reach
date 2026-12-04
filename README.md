@@ -4,12 +4,6 @@ Internal tool for TMAS Academy to manage school outreach contacts, email templat
 
 ---
 
-## Status
-
-Active development. 132 passing automated tests across frontend (`apps/web`: 84 tests in 17 suites) and API (`apps/api`: 48 tests in 9 suites). GitHub Actions CI verifies lint, tests, and builds for both apps.
-
----
-
 ## What It Does
 
 - **Contact Management**: Store contacts with school, district, role, email, notes, interaction history drawer, and audience tags (`high_school`, `middle_school`, `district_admin`, `educators`, `nonprofit`). Filter by school, district, role, tag, or delivery status, sort columns, paginate results, jump to search with `/`, delete or suppress contacts individually or in bulk, and export RFC-4180 CSV files.
