@@ -371,6 +371,46 @@ export function ContactList({
     }
   }
 
+  const renderAudienceBadge = (tag?: string) => {
+    if (!tag) {
+      return <span className="text-xs text-slate-400 dark:text-slate-500">—</span>
+    }
+    const styles: Record<string, { label: string; cls: string }> = {
+      high_school: {
+        label: 'High School',
+        cls: 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300',
+      },
+      middle_school: {
+        label: 'Middle School',
+        cls: 'border-teal-200 bg-teal-50 text-teal-800 dark:border-teal-900/60 dark:bg-teal-950/40 dark:text-teal-300',
+      },
+      district_admin: {
+        label: 'District Admin',
+        cls: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300',
+      },
+      educators: {
+        label: 'Educators',
+        cls: 'border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300',
+      },
+      nonprofit: {
+        label: 'Nonprofit',
+        cls: 'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+      },
+    }
+    const meta = styles[tag] ?? {
+      label: tag.replace(/_/g, ' '),
+      cls: 'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+    }
+    return (
+      <span
+        title={tag}
+        className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${meta.cls}`}
+      >
+        {meta.label}
+      </span>
+    )
+  }
+
   const kpiCards: {
     key: string
     label: string
@@ -679,9 +719,9 @@ export function ContactList({
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
+            <thead className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-400">
               <tr>
-                <th className="w-10 px-4 py-3">
+                <th className="w-10 px-3.5 py-2.5 text-center">
                   <input
                     type="checkbox"
                     aria-label="Select all contacts on this page"
@@ -691,60 +731,82 @@ export function ContactList({
                     title="Select all on this page"
                   />
                 </th>
-                <th className="px-4 py-3">
+                <th
+                  className="px-3.5 py-2.5"
+                  aria-sort={
+                    sortField === 'name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
+                  }
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort('name')}
-                    className="inline-flex items-center gap-1 uppercase hover:text-slate-900 dark:hover:text-white"
+                    className="inline-flex items-center gap-1 uppercase hover:text-slate-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 rounded"
                   >
                     Contact {renderSortIcon('name')}
                   </button>
                 </th>
-                <th className="px-4 py-3">
+                <th
+                  className="px-3.5 py-2.5"
+                  aria-sort={
+                    sortField === 'organization'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort('organization')}
-                    className="inline-flex items-center gap-1 uppercase hover:text-slate-900 dark:hover:text-white"
+                    className="inline-flex items-center gap-1 uppercase hover:text-slate-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 rounded"
                   >
                     Organization & Role {renderSortIcon('organization')}
                   </button>
                 </th>
-                <th className="px-4 py-3">Audience Tag</th>
-                <th className="px-4 py-3">
+                <th className="px-3.5 py-2.5">Audience</th>
+                <th
+                  className="px-3.5 py-2.5"
+                  aria-sort={
+                    sortField === 'status'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort('status')}
-                    className="inline-flex items-center gap-1 uppercase hover:text-slate-900 dark:hover:text-white"
+                    className="inline-flex items-center gap-1 uppercase hover:text-slate-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 rounded"
                   >
                     Status {renderSortIcon('status')}
                   </button>
                 </th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {paginatedContacts.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center">
                     {contacts.length === 0 ? (
-                      <div className="mx-auto max-w-md space-y-4 py-6">
-                        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/30 bg-amber-400/10 text-amber-700 dark:text-amber-400">
-                          <School className="h-7 w-7" />
+                      <div className="mx-auto max-w-md space-y-4 py-4">
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-700 dark:text-amber-400">
+                          <School className="h-6 w-6" />
                         </div>
                         <div className="space-y-1">
-                          <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                          <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
                             No contacts yet
                           </h3>
                           <p className="mx-auto max-w-sm text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                            Add contacts manually, import a CSV, or collect details with the intake
-                            survey.
+                            Add a contact, upload a CSV, or gather details via the intake survey.
                           </p>
                         </div>
-                        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                           <button
                             type="button"
                             onClick={() => setIsSurveyModalOpen(true)}
-                            className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 shadow-xs cursor-pointer"
+                            className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 shadow-xs cursor-pointer"
                           >
                             <School className="h-4 w-4" />
                             <span>Open Intake Survey</span>
@@ -752,7 +814,7 @@ export function ContactList({
                           <button
                             type="button"
                             onClick={() => setIsCsvOpen(true)}
-                            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white/90 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-200 cursor-pointer"
+                            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
                           >
                             <Upload className="h-4 w-4 text-slate-500 dark:text-slate-400" />
                             <span>Upload CSV</span>
@@ -761,8 +823,8 @@ export function ContactList({
                       </div>
                     ) : (
                       <div className="space-y-2 py-4">
-                        <p className="text-sm text-slate-600 dark:text-slate-400">
-                          No contacts found matching the current filters.
+                        <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                          No contacts match the active filters.
                         </p>
                         <button
                           type="button"
@@ -777,23 +839,32 @@ export function ContactList({
                 </tr>
               ) : (
                 paginatedContacts.map((contact) => {
+                  const isSelected = selectedContactIds.has(contact.id)
                   const displayName =
                     contact.first_name || contact.last_name
                       ? `${contact.first_name || ''} ${contact.last_name || ''}`.trim()
                       : '—'
+                  const roleDistrict = [contact.job_role, contact.district].filter(Boolean).join(' · ')
                   return (
-                    <tr key={contact.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
-                      <td className="w-10 px-4 py-3">
+                    <tr
+                      key={contact.id}
+                      className={
+                        isSelected
+                          ? 'bg-amber-50/50 dark:bg-amber-950/20'
+                          : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
+                      }
+                    >
+                      <td className="w-10 px-3.5 py-2.5 text-center align-middle">
                         <input
                           type="checkbox"
                           aria-label={`Select ${contact.email}`}
-                          checked={selectedContactIds.has(contact.id)}
+                          checked={isSelected}
                           onChange={() => toggleSelectContact(contact.id)}
                           className="rounded border-slate-300 accent-amber-500 cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-400/70"
                         />
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-slate-900 dark:text-white">
+                      <td className="px-3.5 py-2.5 align-middle">
+                        <div className="text-[13px] font-semibold leading-snug text-slate-900 dark:text-white">
                           {displayName}
                         </div>
                         <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
@@ -801,38 +872,29 @@ export function ContactList({
                         </div>
                         {contact.notes && (
                           <div
-                            className="mt-1 max-w-xs truncate text-[11px] italic text-slate-500 dark:text-slate-400"
+                            className="mt-0.5 max-w-xs truncate text-[11px] text-slate-500 dark:text-slate-400"
                             title={contact.notes}
                           >
                             {contact.notes}
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-slate-800 dark:text-slate-200">
+                      <td className="px-3.5 py-2.5 align-middle">
+                        <div className="text-[13px] font-medium leading-snug text-slate-800 dark:text-slate-200">
                           {contact.organization || '—'}
                         </div>
-                        {contact.district && (
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {contact.district}
-                          </div>
-                        )}
                         <div className="text-xs text-slate-500 dark:text-slate-400">
-                          {contact.job_role || '—'}
+                          {roleDistrict || '—'}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        {contact.audience_tag ? (
-                          <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                            {contact.audience_tag}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-slate-400">—</span>
-                        )}
+                      <td className="px-3.5 py-2.5 align-middle">
+                        {renderAudienceBadge(contact.audience_tag)}
                       </td>
-                      <td className="px-4 py-3">{renderStatusBadge(contact.status)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="px-3.5 py-2.5 align-middle">
+                        {renderStatusBadge(contact.status)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right align-middle">
+                        <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => setHistoryContact(contact)}
@@ -868,7 +930,7 @@ export function ContactList({
                             <button
                               type="button"
                               onClick={() => handleStatusChange(contact, 'suppressed')}
-                              className="rounded px-1.5 py-0.5 text-xs font-medium text-purple-700 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-950/40"
+                              className="ml-0.5 rounded-md px-2 py-1 text-[11px] font-semibold text-purple-700 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-950/40"
                               title={
                                 canSuppress
                                   ? 'Manually Suppress'
@@ -881,7 +943,7 @@ export function ContactList({
                             <button
                               type="button"
                               onClick={() => handleStatusChange(contact, 'active')}
-                              className="rounded px-1.5 py-0.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                              className="ml-0.5 rounded-md px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
                             >
                               Activate
                             </button>
