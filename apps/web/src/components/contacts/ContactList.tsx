@@ -26,6 +26,7 @@ import {
   ArrowUp,
   ArrowDown,
   X,
+  SlidersHorizontal,
 } from 'lucide-react'
 
 interface ContactListProps {
@@ -420,11 +421,15 @@ export function ContactList({
     },
   ]
 
-  const selectClass =
-    'rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+  const filterSelectClass = (isActive: boolean) =>
+    `h-8 rounded-lg border px-2.5 text-xs transition-colors focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
+      isActive
+        ? 'border-amber-400/80 bg-amber-50/70 font-medium text-amber-950 dark:border-amber-500/60 dark:bg-amber-950/30 dark:text-amber-200'
+        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600'
+    }`
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {kpiCards.map((card) => {
           const isSelected = selectedStatus === card.key
@@ -439,14 +444,16 @@ export function ContactList({
                 )
                 setCurrentPage(1)
               }}
-              className={`rounded-xl border p-3.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${card.accent} ${
+              className={`rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${card.accent} ${
                 isSelected
-                  ? 'ring-2 ring-amber-400/80 shadow-sm'
-                  : 'hover:-translate-y-0.5 hover:shadow-xs'
+                  ? 'ring-2 ring-amber-400/80 shadow-xs'
+                  : 'hover:border-slate-300 dark:hover:border-slate-700'
               }`}
             >
-              <span className={`text-xs font-semibold ${card.labelClass}`}>{card.label}</span>
-              <div className={`mt-0.5 text-2xl font-bold tracking-tight ${card.valueClass}`}>
+              <span className={`block text-[11px] font-semibold uppercase tracking-wider ${card.labelClass}`}>
+                {card.label}
+              </span>
+              <div className={`mt-1 text-2xl font-bold tracking-tight tabular-nums ${card.valueClass}`}>
                 {card.value}
               </div>
             </button>
@@ -454,155 +461,189 @@ export function ContactList({
         })}
       </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+      <div className="space-y-2.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative min-w-[240px] flex-1 max-w-md">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="Search contacts, school, role... (press /)"
+              placeholder="Search name, email, school, or role..."
               aria-label="Search contacts"
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value)
                 setCurrentPage(1)
               }}
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-4 text-sm focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800"
+              className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
+            {searchTerm ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('')
+                  setCurrentPage(1)
+                  searchInputRef.current?.focus()
+                }}
+                aria-label="Clear contact search"
+                className="absolute right-2 top-2 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <kbd
+                aria-hidden="true"
+                className="pointer-events-none absolute right-2.5 top-2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
+              >
+                /
+              </kbd>
+            )}
           </div>
 
-          <select
-            aria-label="Filter by audience tag"
-            value={selectedTag}
-            onChange={(e) => {
-              setSelectedTag(e.target.value)
-              setCurrentPage(1)
-            }}
-            className={selectClass}
-          >
-            <option value="all">All Tags</option>
-            {uniqueTags.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag}
-              </option>
-            ))}
-          </select>
-
-          {uniqueSchools.length > 0 && (
-            <select
-              aria-label="Filter by school"
-              value={selectedSchool}
-              onChange={(e) => {
-                setSelectedSchool(e.target.value)
-                setCurrentPage(1)
-              }}
-              className={selectClass}
-            >
-              <option value="all">All Schools</option>
-              {uniqueSchools.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {uniqueDistricts.length > 0 && (
-            <select
-              aria-label="Filter by district"
-              value={selectedDistrict}
-              onChange={(e) => {
-                setSelectedDistrict(e.target.value)
-                setCurrentPage(1)
-              }}
-              className={selectClass}
-            >
-              <option value="all">All Districts</option>
-              {uniqueDistricts.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {uniqueRoles.length > 0 && (
-            <select
-              aria-label="Filter by role"
-              value={selectedRole}
-              onChange={(e) => {
-                setSelectedRole(e.target.value)
-                setCurrentPage(1)
-              }}
-              className={selectClass}
-            >
-              <option value="all">All Roles</option>
-              {uniqueRoles.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <select
-            aria-label="Filter by status"
-            value={selectedStatus}
-            onChange={(e) => {
-              setSelectedStatus(e.target.value)
-              setCurrentPage(1)
-            }}
-            className={selectClass}
-          >
-            <option value="all">All Statuses</option>
-            <option value="active">Active</option>
-            <option value="unsubscribed">Unsubscribed</option>
-            <option value="bounced">Bounced</option>
-            <option value="suppressed">Suppressed</option>
-          </select>
-
-          {hasActiveFilters && (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={clearFilters}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              onClick={handleExportCsv}
+              disabled={filteredContacts.length === 0}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors"
+              title="Export filtered contacts to CSV"
             >
-              <X className="h-3.5 w-3.5" /> Clear filters
+              <Download className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+              Export CSV
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => setIsCsvOpen(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors"
+            >
+              <Upload className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+              Import CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingContact(null)
+                setIsFormOpen(true)
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-400 px-4 text-xs font-bold text-slate-950 hover:bg-amber-300 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              Add Contact
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={filteredContacts.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-200 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
-            title="Export filtered contacts to CSV"
-          >
-            <Download className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-            Export CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsCsvOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white/90 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-200 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
-          >
-            <Upload className="h-4 w-4 text-slate-500 dark:text-slate-400" />
-            Import CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEditingContact(null)
-              setIsFormOpen(true)
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-            Add Contact
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white/80 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/70">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 pr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Filters
+            </span>
+
+            <select
+              aria-label="Filter by audience tag"
+              value={selectedTag}
+              onChange={(e) => {
+                setSelectedTag(e.target.value)
+                setCurrentPage(1)
+              }}
+              className={filterSelectClass(selectedTag !== 'all')}
+            >
+              <option value="all">All Tags</option>
+              {uniqueTags.map((tag) => (
+                <option key={tag} value={tag}>
+                  {tag}
+                </option>
+              ))}
+            </select>
+
+            {uniqueSchools.length > 0 && (
+              <select
+                aria-label="Filter by school"
+                value={selectedSchool}
+                onChange={(e) => {
+                  setSelectedSchool(e.target.value)
+                  setCurrentPage(1)
+                }}
+                className={filterSelectClass(selectedSchool !== 'all')}
+              >
+                <option value="all">All Schools</option>
+                {uniqueSchools.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {uniqueDistricts.length > 0 && (
+              <select
+                aria-label="Filter by district"
+                value={selectedDistrict}
+                onChange={(e) => {
+                  setSelectedDistrict(e.target.value)
+                  setCurrentPage(1)
+                }}
+                className={filterSelectClass(selectedDistrict !== 'all')}
+              >
+                <option value="all">All Districts</option>
+                {uniqueDistricts.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {uniqueRoles.length > 0 && (
+              <select
+                aria-label="Filter by role"
+                value={selectedRole}
+                onChange={(e) => {
+                  setSelectedRole(e.target.value)
+                  setCurrentPage(1)
+                }}
+                className={filterSelectClass(selectedRole !== 'all')}
+              >
+                <option value="all">All Roles</option>
+                {uniqueRoles.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <select
+              aria-label="Filter by status"
+              value={selectedStatus}
+              onChange={(e) => {
+                setSelectedStatus(e.target.value)
+                setCurrentPage(1)
+              }}
+              className={filterSelectClass(selectedStatus !== 'all')}
+            >
+              <option value="all">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="unsubscribed">Unsubscribed</option>
+              <option value="bounced">Bounced</option>
+              <option value="suppressed">Suppressed</option>
+            </select>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+              >
+                <X className="h-3.5 w-3.5" /> Clear filters
+              </button>
+            )}
+          </div>
+
+          <span className="text-[11px] font-medium text-slate-500 tabular-nums dark:text-slate-400">
+            {filteredContacts.length} {filteredContacts.length === 1 ? 'contact' : 'contacts'}
+          </span>
         </div>
       </div>
 
