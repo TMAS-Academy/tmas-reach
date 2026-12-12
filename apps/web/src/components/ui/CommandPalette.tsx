@@ -15,6 +15,7 @@ import {
   Moon,
   RotateCcw,
   CornerDownLeft,
+  X,
 } from 'lucide-react'
 
 interface CommandItem {
@@ -63,12 +64,12 @@ export function CommandPalette({
 
   const items = useMemo<CommandItem[]>(() => {
     const q = query.trim().toLowerCase()
-    const list: CommandItem[] = [
+    const navItems: CommandItem[] = [
       {
         id: 'nav-contacts',
         group: 'Navigation',
-        label: 'Contacts Directory',
-        hint: 'View & manage educators',
+        label: 'Contacts',
+        hint: 'Educator & school directory',
         icon: <Users className="h-4 w-4" />,
         onSelect: () => onSelectTab('contacts'),
       },
@@ -76,7 +77,7 @@ export function CommandPalette({
         id: 'nav-intake',
         group: 'Navigation',
         label: 'Intake Survey',
-        hint: 'Review submissions',
+        hint: 'Submissions & promotion queue',
         icon: <School className="h-4 w-4" />,
         onSelect: () => onSelectTab('intake'),
       },
@@ -84,7 +85,7 @@ export function CommandPalette({
         id: 'nav-templates',
         group: 'Navigation',
         label: 'Email Templates',
-        hint: 'Manage personalized templates',
+        hint: 'Personalized HTML & plain text',
         icon: <FileText className="h-4 w-4" />,
         onSelect: () => onSelectTab('templates'),
       },
@@ -92,7 +93,7 @@ export function CommandPalette({
         id: 'nav-campaigns',
         group: 'Navigation',
         label: 'Campaigns',
-        hint: 'Approval & batch dispatch',
+        hint: 'Review, approval & batch sending',
         icon: <Send className="h-4 w-4" />,
         onSelect: () => onSelectTab('campaigns'),
       },
@@ -100,7 +101,7 @@ export function CommandPalette({
         id: 'nav-analytics',
         group: 'Navigation',
         label: 'Analytics',
-        hint: 'Delivery & school metrics',
+        hint: 'Delivery & bounce metrics',
         icon: <BarChart2 className="h-4 w-4" />,
         onSelect: () => onSelectTab('analytics'),
       },
@@ -108,7 +109,7 @@ export function CommandPalette({
         id: 'nav-logs',
         group: 'Navigation',
         label: 'Audit Trail',
-        hint: 'Activity logs',
+        hint: 'Workspace activity history',
         icon: <History className="h-4 w-4" />,
         onSelect: () => onSelectTab('logs'),
       },
@@ -118,7 +119,7 @@ export function CommandPalette({
               id: 'nav-admin',
               group: 'Navigation' as const,
               label: 'Team & RBAC',
-              hint: 'Manage roles & members',
+              hint: 'Roles, roster & readiness',
               icon: <Shield className="h-4 w-4" />,
               onSelect: () => onSelectTab('admin'),
             },
@@ -128,15 +129,18 @@ export function CommandPalette({
         id: 'nav-unsubscribe',
         group: 'Navigation',
         label: 'Unsubscribe Portal',
-        hint: 'Public opt-out preview',
+        hint: 'Public opt-out lookup',
         icon: <ExternalLink className="h-4 w-4" />,
         onSelect: () => onSelectTab('unsubscribe'),
       },
+    ]
+
+    const actionItems: CommandItem[] = [
       {
         id: 'act-theme',
         group: 'Actions',
         label: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-        hint: 'Toggle color theme',
+        hint: 'Toggle workspace appearance',
         icon: isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />,
         onSelect: onToggleTheme,
       },
@@ -146,13 +150,15 @@ export function CommandPalette({
               id: 'act-reset',
               group: 'Actions' as const,
               label: 'Reset Demo Data',
-              hint: 'Restore initial workspace state',
+              hint: 'Restore default seed records',
               icon: <RotateCcw className="h-4 w-4" />,
               onSelect: onRequestReset,
             },
           ]
         : []),
     ]
+
+    const list: CommandItem[] = [...navItems]
 
     if (q) {
       contacts
@@ -206,6 +212,8 @@ export function CommandPalette({
         })
     }
 
+    list.push(...actionItems)
+
     if (!q) return list
 
     return list.filter(
@@ -258,11 +266,12 @@ export function CommandPalette({
         aria-label="Command palette"
         className="w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 animate-modal-in"
       >
-        <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-          <Search className="h-4 w-4 shrink-0 text-slate-400" />
+        <div className="flex items-center gap-2.5 border-b border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40">
+          <Search className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <input
             ref={inputRef}
             type="text"
+            aria-label="Command palette search"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
@@ -282,66 +291,98 @@ export function CommandPalette({
                 executeItem(items[activeIndex])
               }
             }}
-            placeholder="Jump to a tab, contact, campaign, template, or action..."
+            placeholder="Search tabs, contacts, campaigns, or templates..."
             className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
           />
-          <kbd className="hidden rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 sm:inline dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('')
+                setSelectedIndex(0)
+                inputRef.current?.focus()
+              }}
+              aria-label="Clear search"
+              className="rounded-md p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <kbd className="hidden rounded border border-slate-300/80 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 sm:inline dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
             ESC
           </kbd>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-2">
           {items.length === 0 ? (
-            <div className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
-              No matching views, records, or actions for "{query}".
+            <div className="px-4 py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+              No results matching "{query.trim()}".
             </div>
           ) : (
             <ul role="listbox" className="space-y-0.5">
               {items.map((item, idx) => {
                 const isSelected = idx === activeIndex
+                const showHeader = idx === 0 || items[idx - 1].group !== item.group
                 return (
                   <li key={item.id} role="option" aria-selected={isSelected}>
+                    {showHeader && (
+                      <div
+                        className={`px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 ${
+                          idx === 0 ? 'pt-1' : 'pt-2.5'
+                        }`}
+                      >
+                        {item.group}
+                      </div>
+                    )}
                     <button
                       type="button"
                       onMouseEnter={() => setSelectedIndex(idx)}
                       onClick={() => executeItem(item)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs transition-colors ${
+                      className={`flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
                         isSelected
-                          ? 'bg-amber-400/15 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200'
-                          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70'
+                          ? 'bg-amber-400/15 text-slate-950 dark:bg-amber-400/15 dark:text-amber-100'
+                          : 'text-slate-700 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:bg-slate-800/70'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex min-w-0 items-center gap-2.5">
                         <span
-                          className={
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
                             isSelected
-                              ? 'text-amber-700 dark:text-amber-400'
-                              : 'text-slate-400 dark:text-slate-500'
-                          }
+                              ? 'bg-amber-400/20 text-amber-700 dark:bg-amber-400/20 dark:text-amber-300'
+                              : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                          }`}
                         >
                           {item.icon}
                         </span>
                         <div className="min-w-0">
-                          <div className="font-medium truncate">{item.label}</div>
+                          <div className="truncate font-semibold">{item.label}</div>
                           {item.hint && (
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                               {item.hint}
                             </div>
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                          {item.group}
+                      {isSelected && (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                          <CornerDownLeft className="h-3.5 w-3.5" />
                         </span>
-                        {isSelected && <CornerDownLeft className="h-3.5 w-3.5 opacity-60" />}
-                      </div>
+                      )}
                     </button>
                   </li>
                 )
               })}
             </ul>
           )}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-slate-200/80 bg-slate-50/70 px-4 py-2 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
+          <div className="flex items-center gap-3">
+            <span>↑↓ Navigate</span>
+            <span>↵ Open</span>
+            <span>ESC Close</span>
+          </div>
+          <span className="font-mono tabular-nums">{items.length} items</span>
         </div>
       </div>
     </div>
