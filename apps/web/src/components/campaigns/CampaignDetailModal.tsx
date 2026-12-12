@@ -359,39 +359,51 @@ export function CampaignDetailModal({
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                  Live Rendered Preview
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/80">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Rendered Preview
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Sample: {previewContact.first_name || 'Educator'} · {previewContact.organization || 'School'}
+                  </div>
                 </div>
                 <button
                   type="button"
                   disabled={sendingTest}
                   onClick={() => void handleTestSend()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors"
                 >
-                  <Mail className="h-3.5 w-3.5" /> {sendingTest ? 'Sending Test...' : 'Test Send to Self'}
+                  <Mail className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                  {sendingTest ? 'Sending Test...' : 'Test Send to Self'}
                 </button>
               </div>
 
-              <div className="mt-3">
-                <div className="text-xs text-slate-500 dark:text-slate-400">Subject:</div>
-                <div className="font-semibold text-slate-900 dark:text-white">{renderedSubject}</div>
-              </div>
+              <div className="p-5">
+                <div className="border-b border-slate-100 pb-3 dark:border-slate-800">
+                  <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Subject
+                  </div>
+                  <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                    {renderedSubject}
+                  </div>
+                </div>
 
-              <div
-                className="prose prose-sm dark:prose-invert mt-4 max-w-none rounded-lg border border-slate-100 bg-slate-50/50 p-4 text-slate-800 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-200"
-                dangerouslySetInnerHTML={{ __html: renderedBody }}
-              />
+                <div
+                  className="prose prose-sm dark:prose-invert mt-4 max-w-none text-slate-800 dark:text-slate-200"
+                  dangerouslySetInnerHTML={{ __html: renderedBody }}
+                />
+              </div>
             </div>
 
             {recipients.length > 0 && (
               <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
                 <div className="mb-3 flex items-center justify-between">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                    Delivery Progress ({recipientCounts.processed} / {recipients.length} processed)
+                  <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Batch Delivery Progress ({recipientCounts.processed} / {recipients.length})
                   </h4>
-                  <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-400">
+                  <span className="font-mono text-xs font-bold text-amber-700 tabular-nums dark:text-amber-400">
                     {recipientCounts.progressPct}%
                   </span>
                 </div>
@@ -403,22 +415,22 @@ export function CampaignDetailModal({
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-4">
-                  <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800">
-                    <div className="font-bold">{recipientCounts.queued}</div>
-                    <div className="text-slate-500 dark:text-slate-400">Queued</div>
+                <div className="grid grid-cols-2 gap-2 text-center text-xs tabular-nums sm:grid-cols-4">
+                  <div className="rounded-lg border border-slate-200/70 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-800/60">
+                    <div className="font-bold text-slate-900 dark:text-white">{recipientCounts.queued}</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">Queued</div>
                   </div>
-                  <div className="rounded-lg bg-emerald-50 p-2 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  <div className="rounded-lg border border-emerald-200/70 bg-emerald-50/80 p-2 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                     <div className="font-bold">{recipientCounts.delivered}</div>
-                    <div className="text-emerald-700 dark:text-emerald-400">Delivered</div>
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400">Delivered</div>
                   </div>
-                  <div className="rounded-lg bg-rose-50 p-2 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+                  <div className="rounded-lg border border-rose-200/70 bg-rose-50/80 p-2 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
                     <div className="font-bold">{recipientCounts.bounced}</div>
-                    <div className="text-rose-700 dark:text-rose-400">Bounced</div>
+                    <div className="text-[11px] text-rose-700 dark:text-rose-400">Bounced</div>
                   </div>
-                  <div className="rounded-lg bg-purple-50 p-2 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300">
+                  <div className="rounded-lg border border-purple-200/70 bg-purple-50/80 p-2 text-purple-800 dark:border-purple-900/60 dark:bg-purple-950/40 dark:text-purple-300">
                     <div className="font-bold">{recipientCounts.suppressed}</div>
-                    <div className="text-purple-700 dark:text-purple-400">Suppressed</div>
+                    <div className="text-[11px] text-purple-700 dark:text-purple-400">Suppressed</div>
                   </div>
                 </div>
 
@@ -597,24 +609,24 @@ export function CampaignDetailModal({
               )}
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+              <h4 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Approval & Dispatch Gate
               </h4>
 
               {campaign.review_notes && (
-                <div className="mb-3 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-xs dark:border-slate-800 dark:bg-slate-800">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">
-                    Reviewer Notes:
-                  </span>
-                  <p className="mt-0.5 text-slate-800 dark:text-slate-200">
-                    {campaign.review_notes}
-                  </p>
-                  {campaign.reviewed_at && (
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                      {new Date(campaign.reviewed_at).toLocaleString()}
+                <div className="mb-3 rounded-lg border border-slate-200/80 bg-slate-50/80 p-3 text-xs dark:border-slate-700/70 dark:bg-slate-800/60">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      Reviewer Notes
                     </span>
-                  )}
+                    {campaign.reviewed_at && (
+                      <span className="font-mono text-[10px] text-slate-500 tabular-nums dark:text-slate-400">
+                        {new Date(campaign.reviewed_at).toLocaleDateString()}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-slate-800 dark:text-slate-200">{campaign.review_notes}</p>
                 </div>
               )}
 
@@ -624,7 +636,7 @@ export function CampaignDetailModal({
                     type="button"
                     onClick={handleSubmitForApproval}
                     disabled={!validation.valid}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors"
+                    className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3.5 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors"
                   >
                     <Send className="h-3.5 w-3.5" /> Submit for Approval
                   </button>
@@ -632,7 +644,7 @@ export function CampaignDetailModal({
                     <button
                       type="button"
                       onClick={() => onEditCampaign(campaign)}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                     >
                       <Edit2 className="h-3.5 w-3.5" /> Edit Draft Settings
                     </button>
@@ -641,17 +653,16 @@ export function CampaignDetailModal({
               )}
 
               {campaign.status === 'rejected' && (
-                <div className="space-y-2">
-                  <div className="rounded-lg bg-rose-50 p-2.5 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
-                    This campaign was rejected. Review the feedback, adjust settings or template,
-                    and resubmit.
+                <div className="space-y-2.5">
+                  <div className="rounded-lg border border-rose-200 bg-rose-50/90 p-2.5 text-xs text-rose-800 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300">
+                    Address reviewer notes, update settings or template, and resubmit.
                   </div>
                   <div className="grid grid-cols-1 gap-2">
                     {onEditCampaign && (
                       <button
                         type="button"
                         onClick={() => onEditCampaign(campaign)}
-                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                       >
                         <Edit2 className="h-3.5 w-3.5" /> Edit Campaign
                       </button>
@@ -659,7 +670,7 @@ export function CampaignDetailModal({
                     <button
                       type="button"
                       onClick={handleReopenDraft}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                     >
                       <RotateCcw className="h-3.5 w-3.5" /> Reopen as Draft
                     </button>
@@ -667,7 +678,7 @@ export function CampaignDetailModal({
                       type="button"
                       onClick={handleSubmitForApproval}
                       disabled={!validation.valid}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Send className="h-3.5 w-3.5" /> Resubmit for Approval
                     </button>
@@ -682,87 +693,90 @@ export function CampaignDetailModal({
                       <div>
                         <label
                           htmlFor="reviewer-notes"
-                          className="block text-[11px] font-semibold uppercase text-slate-600 dark:text-slate-400"
+                          className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
                         >
-                          Reviewer Feedback
+                          Reviewer Notes
                         </label>
                         <textarea
                           id="reviewer-notes"
                           rows={3}
                           value={reviewNotes}
                           onChange={(e) => setReviewNotes(e.target.value)}
-                          placeholder="Add approval remarks or rejection guidance..."
-                          className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800"
+                          placeholder="Approval note or required edits..."
+                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800"
                         />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() => handleReview('rejected')}
-                          className="inline-flex items-center justify-center gap-1 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70"
                         >
                           <Ban className="h-3.5 w-3.5" /> Reject
                         </button>
                         <button
                           type="button"
                           onClick={() => handleReview('approved')}
-                          className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 shadow-2xs"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
                         >
                           <ShieldCheck className="h-3.5 w-3.5" /> Approve
                         </button>
                       </div>
                     </>
                   ) : (
-                    <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                    <div className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/35 dark:text-amber-200">
                       <div className="flex items-center gap-1.5 font-semibold">
-                        <Clock className="h-4 w-4" /> Pending Review
+                        <Clock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                        <span>Awaiting Review</span>
                       </div>
-                      <p>Approval requires a Marketing Lead or Administrator role.</p>
-                      <button
-                        type="button"
-                        disabled
-                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400 cursor-not-allowed"
-                      >
-                        <Lock className="h-3 w-3" /> Review Locked (RBAC)
-                      </button>
+                      <p className="text-[11px] opacity-90">
+                        Only a Marketing Lead or Administrator can approve or reject.
+                      </p>
+                      <div className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white/80 px-3 py-1.5 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
+                        <Lock className="h-3 w-3 shrink-0" /> Review Restricted (RBAC)
+                      </div>
                     </div>
                   )}
                 </div>
               )}
 
               {(campaign.status === 'approved' || campaign.status === 'sending') && (
-                <div className="space-y-2">
-                  <div className="rounded-lg bg-emerald-50 p-2.5 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                    <CheckCircle className="mb-1 h-4 w-4" />
-                    {campaign.status === 'sending'
-                      ? `Sending in progress (${recipientCounts.queued} queued remaining).`
-                      : 'Approved and ready for controlled batch dispatch.'}
+                <div className="space-y-2.5">
+                  <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/35 dark:text-emerald-200">
+                    <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <div>
+                      <div className="font-semibold">
+                        {campaign.status === 'sending' ? 'Batch Dispatch Active' : 'Approved for Sending'}
+                      </div>
+                      <div className="mt-0.5 text-[11px] tabular-nums opacity-90">
+                        {campaign.status === 'sending'
+                          ? `${recipientCounts.queued} queued recipient(s) remaining.`
+                          : `Dispatches up to ${campaign.batch_size} contacts per batch.`}
+                      </div>
+                    </div>
                   </div>
                   {canDispatch ? (
                     <button
                       type="button"
                       disabled={dispatching}
                       onClick={() => void handleDispatchBatch()}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-60 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors"
+                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3.5 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-60 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors tabular-nums"
                     >
-                      <Zap className="h-3.5 w-3.5" />{' '}
-                      {dispatching ? 'Dispatching...' : `Dispatch Batch (${campaign.batch_size} max)`}
+                      <Zap className="h-3.5 w-3.5" />
+                      {dispatching ? 'Dispatching Batch...' : `Dispatch Batch (${campaign.batch_size} max)`}
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      disabled
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-200 px-3 py-2 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400 cursor-not-allowed"
-                    >
-                      <Lock className="h-3.5 w-3.5" /> Dispatch Requires Lead / Admin
-                    </button>
+                    <div className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400">
+                      <Lock className="h-3.5 w-3.5 shrink-0" /> Dispatch Requires Lead / Admin
+                    </div>
                   )}
                 </div>
               )}
 
               {campaign.status === 'completed' && (
-                <div className="rounded-lg bg-slate-100 p-2.5 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                  Campaign delivery completed. Check Analytics for delivery metrics.
+                <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/80 p-3 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/35 dark:text-blue-200">
+                  <CheckCircle className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
+                  <span>All queued recipients processed. See Analytics for rates.</span>
                 </div>
               )}
             </div>
