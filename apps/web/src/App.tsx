@@ -38,6 +38,17 @@ const VALID_TABS = new Set<TabKey>([
   'unsubscribe',
 ])
 
+const TAB_TITLES: Record<TabKey, string> = {
+  contacts: 'Contacts',
+  intake: 'Intake Survey',
+  templates: 'Templates',
+  campaigns: 'Campaigns',
+  analytics: 'Analytics',
+  logs: 'Audit Trail',
+  admin: 'Team & RBAC',
+  unsubscribe: 'Unsubscribe',
+}
+
 function readTabFromUrl(): TabKey {
   try {
     if (window.location.pathname.startsWith('/unsubscribe/')) {
@@ -159,6 +170,7 @@ export default function App() {
   }, [addToast])
 
   useEffect(() => {
+    document.title = `${TAB_TITLES[activeTab]} · TMAS Reach`
     const url = new URL(window.location.href)
     if (activeTab === 'unsubscribe' && url.pathname.startsWith('/unsubscribe/')) {
       return
@@ -322,11 +334,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col relative selection:bg-amber-400 selection:text-slate-950">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden -z-10">
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 h-[500px] w-[900px] rounded-full bg-radial from-amber-400/5 via-slate-500/5 to-transparent blur-3xl dark:from-amber-400/8 dark:via-slate-500/5" />
-      </div>
-
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col selection:bg-amber-400 selection:text-slate-950">
       <Navbar
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
@@ -376,7 +384,12 @@ export default function App() {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-7">
+      <main
+        id="workspace-panel"
+        role="tabpanel"
+        aria-labelledby={activeTab === 'unsubscribe' ? undefined : `tab-${activeTab}`}
+        className="mx-auto w-full max-w-7xl flex-1 px-4 py-6"
+      >
         <ErrorBoundary
           scope="Current View"
           resetKey={activeTab}
@@ -441,11 +454,11 @@ export default function App() {
         </ErrorBoundary>
       </main>
 
-      <footer className="border-t border-slate-200/80 bg-white/60 py-3 text-xs text-slate-600 dark:border-slate-800/80 dark:bg-slate-900/60 dark:text-slate-400">
+      <footer className="border-t border-slate-200/80 bg-white/80 py-3 text-xs text-slate-600 dark:border-slate-800/80 dark:bg-slate-950/80 dark:text-slate-400">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4">
           <span>
             TMAS Reach · Signed in as{' '}
-            <strong className="font-medium text-slate-800 dark:text-slate-200">
+            <strong className="font-semibold text-slate-800 dark:text-slate-200">
               {currentUser.full_name}
             </strong>
           </span>
@@ -453,7 +466,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setShowResetConfirm(true)}
-              className="text-slate-600 underline hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 rounded"
+              className="rounded text-slate-600 underline hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
             >
               Reset demo data
             </button>

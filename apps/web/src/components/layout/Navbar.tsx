@@ -281,32 +281,34 @@ export function Navbar({
         </div>
       </div>
 
-      <div className="border-t border-slate-100 px-4 dark:border-slate-800/80">
+      <div className="border-t border-slate-200/70 bg-slate-50/50 px-4 dark:border-slate-800/80 dark:bg-slate-950/60">
         <nav
           role="tablist"
           aria-label="Workspace sections"
-          className="mx-auto flex max-w-7xl space-x-1.5 overflow-x-auto py-1.5"
+          className="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto pt-1.5"
         >
           {navItems.map((item) => {
             const isActive = activeTab === item.key
             return (
               <button
                 key={item.key}
+                id={`tab-${item.key}`}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
+                aria-controls="workspace-panel"
                 onClick={() => onSelectTab(item.key)}
-                className={`group relative inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors ${
+                className={`group relative inline-flex items-center gap-2 whitespace-nowrap rounded-t-lg px-3 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
                   isActive
-                    ? 'bg-amber-100/90 text-amber-900 border border-amber-300 font-semibold dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/40'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-slate-100 border border-transparent'
+                    ? 'bg-white font-semibold text-slate-950 shadow-2xs dark:bg-slate-900 dark:text-amber-200 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-amber-500 dark:after:bg-amber-400'
+                    : 'font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900/70 dark:hover:text-slate-100'
                 }`}
               >
                 <span
                   className={
                     isActive
-                      ? 'text-amber-700 dark:text-amber-300'
-                      : 'text-slate-500 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200'
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-slate-400 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300'
                   }
                 >
                   {item.icon}
@@ -314,10 +316,10 @@ export function Navbar({
                 <span>{item.label}</span>
                 {item.badgeCount !== undefined && item.badgeCount > 0 && (
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums ${
                       isActive
-                        ? 'bg-amber-700 text-white dark:bg-amber-400 dark:text-slate-950'
-                        : 'bg-amber-400 text-slate-950'
+                        ? 'bg-amber-500 text-white dark:bg-amber-400 dark:text-slate-950'
+                        : 'bg-amber-100 text-amber-900 dark:bg-amber-400/20 dark:text-amber-300'
                     }`}
                   >
                     {item.badgeCount}
