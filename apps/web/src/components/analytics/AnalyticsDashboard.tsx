@@ -337,89 +337,135 @@ export function AnalyticsDashboard({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-            <Send className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-              Recent Campaigns Summary
-            </h3>
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <Send className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Recent Campaigns Summary
+              </h3>
+            </div>
+            {campaigns.length > 0 && (
+              <span className="text-[11px] font-medium tabular-nums text-slate-400 dark:text-slate-500">
+                Showing {Math.min(campaigns.length, 4)} of {campaigns.length}
+              </span>
+            )}
           </div>
 
           {campaigns.length === 0 ? (
             <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
-              No campaigns created yet. Launch a campaign to see recent delivery summaries here.
+              No campaigns created yet. Create a campaign to track delivery summaries here.
             </div>
           ) : (
-            <div className="mt-4 divide-y divide-slate-100 text-xs dark:divide-slate-800">
-              {campaigns.slice(0, 4).map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0"
-                >
-                  <div>
-                    <div className="font-semibold text-slate-900 dark:text-white">{c.name}</div>
-                    <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                      Audience: {c.target_audience_tag || 'All'}
+            <div className="mt-3 divide-y divide-slate-100 text-xs dark:divide-slate-800">
+              {campaigns.slice(0, 4).map((c) => {
+                const statusTone =
+                  c.status === 'completed'
+                    ? 'bg-emerald-50 text-emerald-700 ring-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-900/60'
+                    : c.status === 'approved' || c.status === 'sending'
+                      ? 'bg-amber-50 text-amber-800 ring-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-900/60'
+                      : c.status === 'rejected'
+                        ? 'bg-rose-50 text-rose-700 ring-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-900/60'
+                        : 'bg-slate-100 text-slate-700 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
+
+                return (
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold text-slate-900 dark:text-white">
+                        {c.name}
+                      </div>
+                      <div className="mt-0.5 truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                        {c.target_audience_tag || 'All audiences'}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ring-1 ring-inset ${statusTone}`}
+                      >
+                        {c.status.replace('_', ' ')}
+                      </span>
+                      <div className="mt-0.5 text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
+                        Batch {c.batch_size}
+                      </div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                      {c.status.replace('_', ' ')}
-                    </span>
-                    <div className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-                      Batch: {c.batch_size}
-                    </div>
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-          <School className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-            Outreach by School & District
-          </h3>
+      <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <School className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              Outreach by School & District
+            </h3>
+          </div>
+          {schoolBreakdown.length > 0 && (
+            <span className="text-[11px] font-medium tabular-nums text-slate-400 dark:text-slate-500">
+              {schoolBreakdown.length} {schoolBreakdown.length === 1 ? 'school' : 'schools'}
+            </span>
+          )}
         </div>
 
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200/80 dark:border-slate-800">
           <table className="w-full min-w-[540px] text-left text-xs">
-            <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+            <thead className="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400">
               <tr>
-                <th className="p-2.5">School / Organization</th>
-                <th className="p-2.5">District</th>
-                <th className="p-2.5 text-right">Contacts</th>
-                <th className="p-2.5 text-right">Delivered</th>
-                <th className="p-2.5 text-right">Rate</th>
+                <th className="px-3.5 py-2.5">School / Organization</th>
+                <th className="px-3.5 py-2.5">District</th>
+                <th className="px-3.5 py-2.5 text-right">Contacts</th>
+                <th className="px-3.5 py-2.5 text-right">Delivered</th>
+                <th className="px-3.5 py-2.5 text-right">Rate</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {schoolBreakdown.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-6 text-center text-slate-500 dark:text-slate-400">
-                    No school or district data available yet.
+                  <td colSpan={5} className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                    No school or district records yet.
                   </td>
                 </tr>
               ) : (
                 schoolBreakdown.map((row, idx) => {
-                  const rate =
-                    row.delivered + row.bounced > 0
-                      ? `${Math.round((row.delivered / (row.delivered + row.bounced)) * 100)}%`
-                      : '—'
+                  const totalTracked = row.delivered + row.bounced
+                  const ratePct =
+                    totalTracked > 0 ? Math.round((row.delivered / totalTracked) * 100) : null
+                  const rate = ratePct !== null ? `${ratePct}%` : '—'
                   return (
-                    <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
-                      <td className="p-2.5 font-medium text-slate-800 dark:text-slate-200">
+                    <tr
+                      key={idx}
+                      className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                    >
+                      <td className="px-3.5 py-2.5 font-medium text-slate-900 dark:text-slate-100">
                         {row.school}
                       </td>
-                      <td className="p-2.5 text-slate-600 dark:text-slate-400">{row.district}</td>
-                      <td className="p-2.5 text-right font-semibold">{row.contacts}</td>
-                      <td className="p-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
-                        {row.delivered}
+                      <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-400">
+                        {row.district || <span className="text-slate-400 dark:text-slate-500">—</span>}
                       </td>
-                      <td className="p-2.5 text-right text-slate-600 dark:text-slate-300">{rate}</td>
+                      <td className="px-3.5 py-2.5 text-right font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+                        {row.contacts.toLocaleString()}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-right font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                        {row.delivered.toLocaleString()}
+                      </td>
+                      <td
+                        className={`px-3.5 py-2.5 text-right font-semibold tabular-nums ${
+                          ratePct === null
+                            ? 'font-normal text-slate-400 dark:text-slate-500'
+                            : ratePct >= 90
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        {rate}
+                      </td>
                     </tr>
                   )
                 })
