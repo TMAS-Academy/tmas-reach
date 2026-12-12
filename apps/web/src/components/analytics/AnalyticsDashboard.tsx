@@ -141,100 +141,118 @@ export function AnalyticsDashboard({
     URL.revokeObjectURL(url)
   }
 
+  const kpiCards = [
+    {
+      label: 'Delivery Rate',
+      value: metrics.deliveryRateDisplay,
+      subtext:
+        metrics.deliveryRateDisplay === '—'
+          ? 'No sends logged yet'
+          : `${metrics.totalDelivered.toLocaleString()} delivered`,
+      icon: MailCheck,
+      iconTone:
+        'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70 dark:bg-emerald-950/50 dark:text-emerald-400 dark:ring-emerald-900/60',
+    },
+    {
+      label: 'Hard Bounce Rate',
+      value: metrics.bounceRateDisplay,
+      subtext:
+        metrics.bounceRateDisplay === '—'
+          ? 'No sends logged yet'
+          : `${metrics.totalBounced.toLocaleString()} invalid / bounced`,
+      icon: AlertOctagon,
+      iconTone:
+        'bg-rose-50 text-rose-600 ring-1 ring-rose-200/70 dark:bg-rose-950/50 dark:text-rose-400 dark:ring-rose-900/60',
+    },
+    {
+      label: 'Unsubscribe Rate',
+      value: metrics.unsubRateDisplay,
+      subtext:
+        metrics.totalContacts === 0
+          ? 'No contacts added'
+          : `${metrics.unsubContacts.toLocaleString()} opted out`,
+      icon: UserX,
+      iconTone:
+        'bg-amber-50 text-amber-700 ring-1 ring-amber-200/70 dark:bg-amber-950/50 dark:text-amber-400 dark:ring-amber-900/60',
+    },
+    {
+      label: 'Active Reach Pool',
+      value: metrics.activeContacts.toLocaleString(),
+      subtext: `of ${metrics.totalContacts.toLocaleString()} total contacts`,
+      icon: Users,
+      iconTone:
+        'bg-slate-100 text-slate-700 ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
+    },
+  ]
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/15 text-amber-700 dark:text-amber-400">
-            <BarChart2 className="h-6 w-6" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/15 text-amber-700 dark:text-amber-400">
+            <BarChart2 className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
               Campaign Analytics
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Delivery health, bounce suppression, and school-level outreach metrics.
             </p>
           </div>
         </div>
 
-        <div>
+        <div className="shrink-0">
           {canExport ? (
             <button
               type="button"
               onClick={handleExport}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Download className="h-3.5 w-3.5" /> Export Analytics CSV
             </button>
           ) : (
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              Read-only mode (Export requires Lead or Admin role)
+            <span className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
+              CSV export requires Lead or Admin
             </span>
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-            <span className="text-xs font-medium">Delivery Rate</span>
-            <div className="rounded-lg bg-emerald-50 p-2 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
-              <MailCheck className="h-4 w-4" />
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        {kpiCards.map((card) => {
+          const Icon = card.icon
+          const isZeroDash = card.value === '—'
+          return (
+            <div
+              key={card.label}
+              className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-4.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {card.label}
+                </span>
+                <div
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${card.iconTone}`}
+                >
+                  <Icon className="h-4 w-4" />
+                </div>
+              </div>
+              <div
+                className={`mt-3 text-2xl leading-none tracking-tight tabular-nums ${
+                  isZeroDash
+                    ? 'font-medium text-slate-400 dark:text-slate-500'
+                    : 'font-bold text-slate-900 dark:text-white'
+                }`}
+              >
+                {card.value}
+              </div>
+              <div className="mt-2 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                {card.subtext}
+              </div>
             </div>
-          </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-            {metrics.deliveryRateDisplay}
-          </div>
-          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {metrics.totalDelivered} delivered messages
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-            <span className="text-xs font-medium">Hard Bounce Rate</span>
-            <div className="rounded-lg bg-rose-50 p-2 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-              <AlertOctagon className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-            {metrics.bounceRateDisplay}
-          </div>
-          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {metrics.totalBounced} invalid/bounced addresses
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-            <span className="text-xs font-medium">Unsubscribe Rate</span>
-            <div className="rounded-lg bg-amber-50 p-2 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
-              <UserX className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-            {metrics.unsubRateDisplay}
-          </div>
-          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {metrics.unsubContacts} contacts opted out
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-            <span className="text-xs font-medium">Active Reach Pool</span>
-            <div className="rounded-lg bg-amber-400/15 p-2 text-amber-700 dark:text-amber-400">
-              <Users className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-            {metrics.activeContacts}
-          </div>
-          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            of {metrics.totalContacts} total contacts
-          </div>
-        </div>
+          )
+        })}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
