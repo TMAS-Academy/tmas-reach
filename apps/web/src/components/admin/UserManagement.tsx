@@ -20,7 +20,17 @@ import {
   AlertCircle,
   CheckCircle2,
   Search,
+  X,
 } from 'lucide-react'
+
+const ROLE_BADGE_MAP: Record<UserRole, string> = {
+  administrator:
+    'border-amber-200/90 bg-amber-50 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-300',
+  marketing_lead:
+    'border-emerald-200/90 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300',
+  marketing_intern:
+    'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+}
 
 interface UserManagementProps {
   users: User[]
@@ -240,18 +250,18 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
     'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/15 text-amber-700 dark:text-amber-400">
-            <Shield className="h-6 w-6" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/15 text-amber-700 dark:text-amber-400">
+            <Shield className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
               Team & Role Management
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              Manage authorized team members and roles across any email domain.
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Manage authorized team members, RBAC permissions, and outreach readiness.
             </p>
           </div>
         </div>
@@ -260,7 +270,7 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
           <button
             type="button"
             onClick={handleDownloadSample}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             title="Download CSV template"
           >
             <Download className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
@@ -270,7 +280,7 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
           <button
             type="button"
             onClick={() => setIsCsvModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <Upload className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
             <span>Import Team CSV</span>
@@ -279,7 +289,7 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
           <button
             type="button"
             onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-xs transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
           >
             <UserPlus className="h-3.5 w-3.5" />
             <span>Add Member</span>
@@ -318,28 +328,46 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
 
       <ReadinessPanel isApiMode={isApiMode} onToast={onToast} />
 
-      <div className="relative max-w-sm">
-        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search team members by name, email, or role..."
-          aria-label="Search team members"
-          className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800"
-        />
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="relative w-full max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search team members by name, email, or role..."
+            aria-label="Search team members"
+            className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-8.5 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              aria-label="Clear team search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
+          {searchTerm.trim()
+            ? `${filteredUsers.length} of ${users.length} members`
+            : `${users.length} ${users.length === 1 ? 'member' : 'members'}`}
+        </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 font-semibold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
+            <thead className="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400">
               <tr>
-                <th className="px-4 py-3">Member</th>
-                <th className="px-4 py-3">Email Address</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-2.5">Member</th>
+                <th className="px-4 py-2.5">Email Address</th>
+                <th className="px-4 py-2.5">Role</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -358,13 +386,13 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
                       key={user.id}
                       className={
                         isCurrentUser
-                          ? 'bg-amber-50/50 dark:bg-amber-950/20'
-                          : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/40'
+                          ? 'bg-amber-50/50 transition-colors dark:bg-amber-950/20'
+                          : 'transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
                       }
                     >
-                      <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
-                        <div className="flex items-center gap-2">
-                          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      <td className="px-4 py-2.5 font-semibold text-slate-900 dark:text-white">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-slate-100 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                             {user.full_name.charAt(0).toUpperCase()}
                           </div>
                           <span>{user.full_name}</span>
@@ -375,27 +403,30 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-300">
+                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300">
                         {user.email}
                       </td>
-                      <td className="px-4 py-3">
-                        <span className="inline-flex items-center gap-1 rounded bg-amber-100/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
-                          <Shield className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                      <td className="px-4 py-2.5">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${ROLE_BADGE_MAP[user.role]}`}
+                        >
+                          <Shield className="h-3 w-3 shrink-0" />
                           {formatRoleLabel(user.role)}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400">
+                      <td className="px-4 py-2.5">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                           Active
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <select
                             aria-label={`Change role for ${user.full_name}`}
                             value={user.role}
                             onChange={(e) => handleRoleChange(user, e.target.value as UserRole)}
-                            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                            className="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                           >
                             <option value="marketing_intern">Marketing Intern</option>
                             <option value="marketing_lead">Marketing Lead</option>
@@ -406,7 +437,7 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
                             onClick={() => handleRequestDeleteUser(user)}
                             disabled={isSoleAdmin}
                             aria-label={`Remove ${user.full_name}`}
-                            className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40 disabled:cursor-not-allowed dark:text-slate-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+                            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
                             title={
                               isSoleAdmin
                                 ? 'Cannot remove the last administrator'
@@ -433,14 +464,14 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
           setAddError(null)
         }}
         title="Add Team Member"
-        subtitle="Grant workspace access to a team member with any email address."
+        subtitle="Provision workspace access with an RBAC role."
         size="sm"
         footer={
           <>
             <button
               type="button"
               onClick={() => setIsAddModalOpen(false)}
-              className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               Cancel
             </button>
@@ -448,7 +479,7 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
               type="submit"
               form="addUserForm"
               disabled={savingMember}
-              className="rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-60"
+              className="rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-xs transition hover:bg-amber-300 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
             >
               {savingMember ? 'Saving...' : 'Save Member'}
             </button>
@@ -459,7 +490,7 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
           {addError && (
             <div
               role="alert"
-              className="flex items-center gap-2 rounded-lg bg-rose-50 p-2.5 text-xs text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+              className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300"
             >
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{addError}</span>
@@ -471,13 +502,13 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
               htmlFor="new-member-email"
               className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
             >
-              Email Address *
+              Email Address <span className="text-rose-500">*</span>
             </label>
             <input
               id="new-member-email"
               type="email"
               required
-              placeholder="name@gmail.com, student@university.edu"
+              placeholder="name@school.edu"
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
               className={inputClass}
@@ -531,7 +562,7 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
               <input
                 id="new-member-password"
                 type="password"
-                placeholder="Leave blank to generate a temporary password"
+                placeholder="Leave blank to generate a one-time password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 className={inputClass}
@@ -545,14 +576,14 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
         isOpen={isCsvModalOpen}
         onClose={() => setIsCsvModalOpen(false)}
         title="Import Team Roster from CSV"
-        subtitle="Upload or paste email,name,role rows to bulk add or update team members."
+        subtitle="Bulk add or update team members via CSV."
         size="lg"
         footer={
           <>
             <button
               type="button"
               onClick={() => setIsCsvModalOpen(false)}
-              className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               Close
             </button>
@@ -560,7 +591,7 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
               type="button"
               disabled={!csvAnalysis || csvAnalysis.validRows.length === 0 || importingCsv}
               onClick={() => void handleExecuteCsvImport()}
-              className="rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-xs transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
             >
               {importingCsv
                 ? 'Importing...'
@@ -570,12 +601,16 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
         }
       >
         <div className="space-y-4">
-          <div className="text-xs text-slate-600 dark:text-slate-400">
-            Columns:{' '}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-800 dark:bg-slate-800 dark:text-slate-200">
-              email,name,role
-            </code>
-            . Any valid email domain is accepted.
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400">
+            <div>
+              Columns:{' '}
+              <code className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                email,name,role
+              </code>
+            </div>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              Any valid email domain supported
+            </span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -589,13 +624,13 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Upload className="h-3.5 w-3.5" />
               Select .csv File
             </button>
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              or paste CSV text below
+              or paste rows below
             </span>
           </div>
 
