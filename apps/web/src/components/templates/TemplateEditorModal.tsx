@@ -272,16 +272,21 @@ export function TemplateEditorModal({ template, onClose, onSaved }: TemplateEdit
           </div>
 
           {spamAnalysis.warnings.length > 0 && (
-            <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-              <div className="flex items-center gap-1.5 font-semibold">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <span>Deliverability Feedback</span>
+            <div className="rounded-xl border border-amber-300/80 bg-amber-50/90 p-3 text-xs text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-200">
+              <div className="flex items-center justify-between gap-2 font-semibold">
+                <span className="inline-flex items-center gap-1.5">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  Deliverability Risk
+                </span>
+                <span className="rounded-full bg-amber-200/80 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-950 tabular-nums dark:bg-amber-900/60 dark:text-amber-200">
+                  {spamAnalysis.warnings.length}
+                </span>
               </div>
-              {spamAnalysis.warnings.map((w, idx) => (
-                <div key={idx} className="pl-5 text-amber-900/90 dark:text-amber-300/90">
-                  • {w}
-                </div>
-              ))}
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[11px] text-amber-900/90 dark:text-amber-300/90">
+                {spamAnalysis.warnings.map((w, idx) => (
+                  <li key={idx}>{w}</li>
+                ))}
+              </ul>
             </div>
           )}
 
@@ -385,29 +390,58 @@ export function TemplateEditorModal({ template, onClose, onSaved }: TemplateEdit
         </form>
 
         <div
-          className={`space-y-4 ${mobileTab === 'edit' ? 'hidden lg:block' : 'block'}`}
+          className={`space-y-3 ${mobileTab === 'edit' ? 'hidden lg:block' : 'block'}`}
         >
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Live Sample Preview
-            </span>
-            <div className="mt-1 text-xs font-medium text-slate-800 dark:text-slate-200">
-              {SAMPLE_CONTACT.first_name} {SAMPLE_CONTACT.last_name} · {SAMPLE_CONTACT.job_role} at{' '}
-              {SAMPLE_CONTACT.organization} ({SAMPLE_CONTACT.district})
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/40">
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Sample Contact Preview
+              </span>
+              <div className="truncate text-xs font-medium text-slate-800 dark:text-slate-200">
+                {SAMPLE_CONTACT.first_name} {SAMPLE_CONTACT.last_name} · {SAMPLE_CONTACT.organization}
+              </div>
             </div>
+            <span
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                spamAnalysis.warnings.length === 0 && hasUnsubTag
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                  : 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+              }`}
+            >
+              {spamAnalysis.warnings.length === 0 && hasUnsubTag ? (
+                <>
+                  <CheckCircle className="h-3 w-3" /> Checks pass
+                </>
+              ) : (
+                <>
+                  <AlertTriangle className="h-3 w-3" /> Review notes
+                </>
+              )}
+            </span>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-950/40">
-            <div className="border-b border-slate-100 pb-3 dark:border-slate-800">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Subject
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="space-y-1.5 border-b border-slate-200 bg-slate-50/60 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-900/70">
+              <div className="flex items-baseline gap-2">
+                <span className="w-12 shrink-0 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  To
+                </span>
+                <span className="truncate text-slate-700 dark:text-slate-300">
+                  {SAMPLE_CONTACT.first_name} {SAMPLE_CONTACT.last_name} ({SAMPLE_CONTACT.job_role},{' '}
+                  {SAMPLE_CONTACT.district})
+                </span>
               </div>
-              <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                {previewSubject || '(Empty Subject)'}
+              <div className="flex items-baseline gap-2">
+                <span className="w-12 shrink-0 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Subject
+                </span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {previewSubject || '(Empty Subject)'}
+                </span>
               </div>
             </div>
             <div
-              className="prose prose-sm dark:prose-invert mt-4 max-w-none text-slate-800 dark:text-slate-200"
+              className="prose prose-sm dark:prose-invert min-h-[260px] max-w-none p-5 text-slate-800 dark:text-slate-200"
               dangerouslySetInnerHTML={{
                 __html: previewHtml || '<p class="text-slate-400">No content yet.</p>',
               }}
