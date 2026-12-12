@@ -99,23 +99,23 @@ export function CampaignList({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/15 text-amber-700 dark:text-amber-400">
-            <Send className="h-6 w-6" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/15 text-amber-700 dark:text-amber-400">
+            <Send className="h-5 w-5" />
           </div>
           <div>
             <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
               Campaigns
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Create, approve, and dispatch outreach campaigns in controlled batches.
+              Draft, review, and dispatch outreach in controlled batches.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-[190px] flex-1 sm:w-56">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
             <input
@@ -124,7 +124,7 @@ export function CampaignList({
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search campaigns..."
               aria-label="Search campaigns"
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800"
+              className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800"
             />
           </div>
 
@@ -132,7 +132,7 @@ export function CampaignList({
             aria-label="Filter campaigns by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800"
+            className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800"
           >
             <option value="all">All Statuses</option>
             <option value="draft">Draft</option>
@@ -149,7 +149,7 @@ export function CampaignList({
               setEditingCampaign(null)
               setIsModalOpen(true)
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-400 px-4 text-xs font-bold text-slate-950 hover:bg-amber-300 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             New Campaign

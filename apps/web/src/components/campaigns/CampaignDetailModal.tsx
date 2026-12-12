@@ -255,15 +255,28 @@ export function CampaignDetailModal({
 
   const currentStepIdx = getStepIndex(campaign.status)
 
+  const statusBadgeStyle =
+    campaign.status === 'approved'
+      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+      : campaign.status === 'pending_approval' || campaign.status === 'sending'
+        ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300'
+        : campaign.status === 'rejected'
+          ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
+          : campaign.status === 'completed'
+            ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400'
+            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+
   return (
     <ModalShell
       onClose={onClose}
       title={campaign.name}
       subtitle={`Template: ${template?.name || 'Unknown'} · Audience: ${
         campaign.target_audience_tag || 'All Audiences'
-      } (${activeTargetContacts.length} active contacts)`}
+      } (${activeTargetContacts.length} active)`}
       titleBadge={
-        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${statusBadgeStyle}`}
+        >
           {campaign.status.replace('_', ' ')}
         </span>
       }
@@ -279,42 +292,59 @@ export function CampaignDetailModal({
       }
     >
       <div className="space-y-5">
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40">
-          <ol className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
+          <ol aria-label="Campaign workflow progress" className="flex flex-wrap items-center gap-2 text-xs">
             {WORKFLOW_STEPS.map((step, idx) => {
               const isRejected = campaign.status === 'rejected'
               const isCompleted = !isRejected && idx < currentStepIdx
               const isCurrent = !isRejected && idx === currentStepIdx
               return (
-                <li key={step.key} className="flex items-center gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium ${
+                <li
+                  key={step.key}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  className="flex flex-1 min-w-[110px] items-center gap-2"
+                >
+                  <div
+                    className={`flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 transition-colors ${
                       isCurrent
-                        ? 'bg-amber-400 text-slate-950 font-semibold'
+                        ? 'border-amber-400/70 bg-amber-400/15 font-semibold text-slate-950 dark:border-amber-400/50 dark:bg-amber-400/15 dark:text-amber-200'
                         : isCompleted
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                          : 'bg-slate-200/70 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                          ? 'border-emerald-200 bg-emerald-50/80 font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/35 dark:text-emerald-300'
+                          : 'border-slate-200/80 bg-white/70 font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-400'
                     }`}
                   >
-                    <span className="font-mono text-[10px]">{idx + 1}</span>
-                    {step.label}
-                  </span>
-                  {idx < WORKFLOW_STEPS.length - 1 && (
-                    <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
-                      /
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold tabular-nums ${
+                        isCurrent
+                          ? 'bg-amber-400 text-slate-950'
+                          : isCompleted
+                            ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
+                            : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                      }`}
+                    >
+                      {isCompleted ? <CheckCircle className="h-3 w-3" /> : idx + 1}
                     </span>
+                    <span className="truncate">{step.label}</span>
+                  </div>
+                  {idx < WORKFLOW_STEPS.length - 1 && (
+                    <span
+                      className={`hidden h-px w-3 shrink-0 sm:block ${
+                        isCompleted ? 'bg-emerald-400 dark:bg-emerald-700' : 'bg-slate-300 dark:bg-slate-700'
+                      }`}
+                      aria-hidden="true"
+                    />
                   )}
                 </li>
               )
             })}
-            {campaign.status === 'rejected' && (
-              <li className="ml-auto">
-                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 font-semibold text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
-                  <Ban className="h-3 w-3" /> Rejected — Needs Revision
-                </span>
-              </li>
-            )}
           </ol>
+
+          {campaign.status === 'rejected' && (
+            <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300">
+              <Ban className="h-3.5 w-3.5 shrink-0" />
+              <span>Rejected — Needs Revision</span>
+            </div>
+          )}
         </div>
 
         {actionError && (
