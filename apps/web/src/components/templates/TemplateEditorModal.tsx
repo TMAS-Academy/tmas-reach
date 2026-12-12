@@ -144,23 +144,26 @@ export function TemplateEditorModal({ template, onClose, onSaved }: TemplateEdit
     bodyHtml.includes('{{unsubscribe_url}}') || bodyText.includes('{{unsubscribe_url}}')
 
   const subjectLen = subjectTemplate.trim().length
-  const subjectMeterClass =
+  const subjectStatus =
     subjectLen === 0
-      ? 'text-slate-400'
+      ? { label: 'Empty', cls: 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' }
       : subjectLen <= 55
-        ? 'text-emerald-600 dark:text-emerald-400'
+        ? { label: 'Optimal', cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400' }
         : subjectLen <= 70
-          ? 'text-amber-600 dark:text-amber-400'
-          : 'text-rose-600 dark:text-rose-400'
+          ? { label: 'Long', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' }
+          : { label: 'May truncate', cls: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400' }
+
+  const activeFieldLabel =
+    activeField === 'subject' ? 'Subject' : activeField === 'bodyText' ? 'Plain Text' : 'HTML Body'
 
   const inputClass =
-    'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+    'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
 
   return (
     <ModalShell
       onClose={onClose}
       title={template ? 'Edit Email Template' : 'New Email Template'}
-      subtitle="Insert personalization tokens and verify deliverability before campaign approval."
+      subtitle="Personalize with merge tags and verify deliverability before approval."
       size="2xl"
       footer={
         <>
@@ -239,16 +242,21 @@ export function TemplateEditorModal({ template, onClose, onSaved }: TemplateEdit
           </div>
 
           <div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="tpl-subject"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
               >
                 Subject Line Template *
               </label>
-              <span className={`font-mono text-[11px] font-semibold ${subjectMeterClass}`}>
-                {subjectLen} / 60 chars
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${subjectStatus.cls}`}>
+                  {subjectStatus.label}
+                </span>
+                <span className="font-mono text-[11px] font-medium text-slate-500 tabular-nums dark:text-slate-400">
+                  {subjectLen}/60
+                </span>
+              </div>
             </div>
             <input
               ref={subjectRef}
@@ -277,27 +285,44 @@ export function TemplateEditorModal({ template, onClose, onSaved }: TemplateEdit
             </div>
           )}
 
-          <div>
-            <div className="flex items-center justify-between pb-1.5">
-              <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                Insert Variable ({activeField === 'subject' ? 'Subject' : activeField === 'bodyText' ? 'Plain Text' : 'HTML Body'})
-              </span>
-              <span className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                <HelpCircle className="h-3 w-3" /> Inserts at cursor
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Insert Tag
+                </span>
+                <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                  → {activeFieldLabel}
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <HelpCircle className="h-3 w-3" /> At cursor
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {VARIABLES.map((v) => (
-                <button
-                  key={v.tag}
-                  type="button"
-                  onClick={() => handleInsertVariable(v.tag)}
-                  title={v.desc}
-                  className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-mono text-xs text-amber-800 hover:border-amber-300 hover:bg-amber-50 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
-                >
-                  {v.tag}
-                </button>
-              ))}
+              {VARIABLES.map((v) => {
+                const isUnsub = v.tag === '{{unsubscribe_url}}'
+                const isMissingUnsub = isUnsub && !hasUnsubTag
+                const isUsed = `${subjectTemplate} ${bodyHtml} ${bodyText}`.includes(v.tag)
+                return (
+                  <button
+                    key={v.tag}
+                    type="button"
+                    onClick={() => handleInsertVariable(v.tag)}
+                    title={v.desc}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
+                      isMissingUnsub
+                        ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200'
+                        : isUsed
+                          ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900 hover:border-amber-300 hover:bg-amber-50 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-amber-300 hover:bg-amber-50/70 hover:text-amber-900 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-300 dark:hover:border-amber-500/60 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="text-slate-400 dark:text-slate-500">+</span>
+                    {v.tag}
+                  </button>
+                )
+              })}
             </div>
           </div>
 
