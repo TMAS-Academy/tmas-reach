@@ -60,7 +60,7 @@ export function CsvImportModal({ existingContacts, onClose, onImported }: CsvImp
     <ModalShell
       onClose={onClose}
       title="Import Contacts from CSV"
-      subtitle="Validates emails, detects duplicates, and protects suppressed contacts."
+      subtitle="Upload or paste a spreadsheet. Required header: email."
       size="lg"
       footer={
         <>
@@ -75,7 +75,7 @@ export function CsvImportModal({ existingContacts, onClose, onImported }: CsvImp
             type="button"
             disabled={!analysis || analysis.validRows.length === 0}
             onClick={handleImport}
-            className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors"
+            className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors tabular-nums"
           >
             Import {analysis?.validRows.length ? `${analysis.validRows.length} Contacts` : 'Contacts'}
           </button>
@@ -83,66 +83,97 @@ export function CsvImportModal({ existingContacts, onClose, onImported }: CsvImp
       }
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
-              <Upload className="h-3.5 w-3.5" />
-              Upload .CSV File
-              <input
-                type="file"
-                accept=".csv,text/csv"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => setCsvText(SAMPLE_CSV)}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
-            >
-              Load Sample CSV
-            </button>
+        <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              1. Source CSV
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+                <Upload className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                Upload .CSV
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setCsvText(SAMPLE_CSV)}
+                className="inline-flex h-7 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+              >
+                Load Sample
+              </button>
+              {csvText && (
+                <button
+                  type="button"
+                  onClick={() => setCsvText('')}
+                  className="inline-flex h-7 items-center rounded-lg px-2 text-xs font-medium text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
-          {csvText && (
-            <button
-              type="button"
-              onClick={() => setCsvText('')}
-              className="text-xs text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-            >
-              Clear
-            </button>
-          )}
+
+          <div>
+            <label htmlFor="csv-textarea" className="sr-only">
+              CSV Content
+            </label>
+            <textarea
+              id="csv-textarea"
+              rows={5}
+              value={csvText}
+              onChange={(e) => setCsvText(e.target.value)}
+              placeholder="email,first_name,last_name,organization,district,job_role,audience_tag"
+              className="w-full rounded-lg border border-slate-300 bg-white p-2.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <span className="font-medium text-slate-600 dark:text-slate-300">Mapped columns:</span>
+            <code className="rounded border border-amber-300/70 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+              email *
+            </code>
+            {[
+              'first_name',
+              'last_name',
+              'organization / school',
+              'district',
+              'job_role',
+              'audience_tag',
+            ].map((col) => (
+              <code
+                key={col}
+                className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              >
+                {col}
+              </code>
+            ))}
+          </div>
         </div>
 
-        <div>
-          <label
-            htmlFor="csv-textarea"
-            className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
-          >
-            CSV Content (Required header:{' '}
-            <code className="font-mono text-amber-700 dark:text-amber-400">email</code>)
-          </label>
-          <textarea
-            id="csv-textarea"
-            rows={5}
-            value={csvText}
-            onChange={(e) => setCsvText(e.target.value)}
-            placeholder="email,first_name,last_name,organization,district,job_role,audience_tag..."
-            className="w-full rounded-lg border border-slate-300 p-2.5 font-mono text-xs focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800"
-          />
-        </div>
-
-        <label htmlFor="updateEmpty" className="flex items-center gap-2 cursor-pointer">
+        <label
+          htmlFor="updateEmpty"
+          className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 transition-colors hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-slate-700"
+        >
           <input
             type="checkbox"
             id="updateEmpty"
             checked={updateEmptyFields}
             onChange={(e) => setUpdateEmptyFields(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 accent-amber-500 focus-visible:ring-2 focus-visible:ring-amber-400/70"
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-amber-500 focus-visible:ring-2 focus-visible:ring-amber-400/70"
           />
-          <span className="text-xs text-slate-700 dark:text-slate-300">
-            Update empty fields for existing active contacts (never overwrites non-active statuses)
-          </span>
+          <div className="text-xs">
+            <div className="font-semibold text-slate-800 dark:text-slate-200">
+              2. Merge new details into existing active contacts
+            </div>
+            <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+              Updates blank or changed fields on active records. Opted-out, bounced, and suppressed contacts are untouched.
+            </div>
+          </div>
         </label>
 
         {analysis && (
