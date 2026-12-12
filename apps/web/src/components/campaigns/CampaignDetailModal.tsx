@@ -522,52 +522,78 @@ export function CampaignDetailModal({
           </div>
 
           <div className="space-y-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-              <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                Pre-Approval Checklist
-              </h4>
-              <ul className="space-y-2 text-xs">
-                <li className="flex items-center gap-2">
-                  {template?.subject_template ? (
-                    <CheckCircle className="h-4 w-4 shrink-0 text-emerald-600" />
-                  ) : (
-                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                  )}
-                  <span>Subject template defined</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  {template?.body_html || template?.body_text ? (
-                    <CheckCircle className="h-4 w-4 shrink-0 text-emerald-600" />
-                  ) : (
-                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                  )}
-                  <span>Email body defined</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  {(template?.body_html || '').includes('{{unsubscribe_url}}') ||
-                  (template?.body_text || '').includes('{{unsubscribe_url}}') ? (
-                    <CheckCircle className="h-4 w-4 shrink-0 text-emerald-600" />
-                  ) : (
-                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                  )}
-                  <span>Contains {'{{unsubscribe_url}}'}</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  {activeTargetContacts.length > 0 ? (
-                    <CheckCircle className="h-4 w-4 shrink-0 text-emerald-600" />
-                  ) : (
-                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                  )}
-                  <span>Target active contacts &gt;= 1 ({activeTargetContacts.length})</span>
-                </li>
-              </ul>
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+              {(() => {
+                const hasUnsub =
+                  (template?.body_html || '').includes('{{unsubscribe_url}}') ||
+                  (template?.body_text || '').includes('{{unsubscribe_url}}')
+                const checks = [
+                  { label: 'Subject line defined', ok: Boolean(template?.subject_template?.trim()) },
+                  {
+                    label: 'Message body defined',
+                    ok: Boolean(template?.body_html?.trim() || template?.body_text?.trim()),
+                  },
+                  { label: 'Includes {{unsubscribe_url}}', ok: hasUnsub },
+                  {
+                    label: 'Eligible active recipients',
+                    ok: activeTargetContacts.length > 0,
+                    badge: String(activeTargetContacts.length),
+                  },
+                ]
+                const passedCount = checks.filter((c) => c.ok).length
+                return (
+                  <>
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Pre-Submit Checklist
+                      </h4>
+                      <span
+                        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
+                          validation.valid
+                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                            : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
+                        }`}
+                      >
+                        {passedCount}/{checks.length} ready
+                      </span>
+                    </div>
+                    <ul className="space-y-2 text-xs">
+                      {checks.map((item) => (
+                        <li key={item.label} className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-2 min-w-0">
+                            {item.ok ? (
+                              <CheckCircle className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            ) : (
+                              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400" />
+                            )}
+                            <span className="truncate text-slate-700 dark:text-slate-200">
+                              {item.label}
+                            </span>
+                          </span>
+                          {item.badge !== undefined && (
+                            <span
+                              className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+                                item.ok
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                  : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                              }`}
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )
+              })()}
 
               {!validation.valid && (
-                <div className="mt-3 rounded-lg bg-rose-50 p-2.5 text-[11px] text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+                <ul className="mt-3 list-disc space-y-1 rounded-lg border border-rose-200 bg-rose-50/90 py-2 pl-6 pr-3 text-[11px] text-rose-800 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300">
                   {validation.errors.map((err, i) => (
-                    <div key={i}>• {err}</div>
+                    <li key={i}>{err}</li>
                   ))}
-                </div>
+                </ul>
               )}
             </div>
 

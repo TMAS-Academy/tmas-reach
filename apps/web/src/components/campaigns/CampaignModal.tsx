@@ -37,13 +37,19 @@ export function CampaignModal({
     return Array.from(tagSet).sort()
   }, [contacts])
 
-  const eligibleActiveCount = useMemo(() => {
-    return contacts.filter(
-      (c) =>
-        c.status === 'active' &&
-        (targetAudienceTag === 'all' || c.audience_tag === targetAudienceTag)
-    ).length
+  const audienceStats = useMemo(() => {
+    let active = 0
+    let excluded = 0
+    contacts.forEach((c) => {
+      if (targetAudienceTag !== 'all' && c.audience_tag !== targetAudienceTag) return
+      if (c.status === 'active') active++
+      else excluded++
+    })
+    return { active, excluded }
   }, [contacts, targetAudienceTag])
+
+  const eligibleActiveCount = audienceStats.active
+  const estimatedBatches = eligibleActiveCount > 0 ? Math.ceil(eligibleActiveCount / Math.max(1, batchSize)) : 0
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -87,13 +93,15 @@ export function CampaignModal({
   }
 
   const inputClass =
-    'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+    'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+  const labelClass =
+    'block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400'
 
   return (
     <ModalShell
       onClose={onClose}
       title={campaign ? 'Edit Campaign' : 'Create Outreach Campaign'}
-      subtitle="Campaigns start in draft and require Lead or Administrator approval before dispatch."
+      subtitle="Starts in draft. Requires Marketing Lead or Admin approval before sending."
       size="md"
       footer={
         <>
@@ -125,22 +133,19 @@ export function CampaignModal({
       )}
 
       {templates.length === 0 ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <div className="flex items-center gap-2 font-semibold">
             <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
             No email templates available
           </div>
           <p className="mt-1">
-            Create at least one email template on the Templates tab before creating a campaign.
+            Create an email template on the Templates tab before creating a campaign.
           </p>
         </div>
       ) : (
         <form id="campaignForm" onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label
-              htmlFor="campaign-name"
-              className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
-            >
+            <label htmlFor="campaign-name" className={labelClass}>
               Campaign Name *
             </label>
             <input
@@ -155,10 +160,7 @@ export function CampaignModal({
           </div>
 
           <div>
-            <label
-              htmlFor="campaign-template"
-              className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
-            >
+            <label htmlFor="campaign-template" className={labelClass}>
               Email Template *
             </label>
             <select
@@ -177,11 +179,8 @@ export function CampaignModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="campaign-audience"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
-              >
-                Target Audience Tag
+              <label htmlFor="campaign-audience" className={labelClass}>
+                Target Audience
               </label>
               <select
                 id="campaign-audience"
@@ -198,10 +197,7 @@ export function CampaignModal({
               </select>
             </div>
             <div>
-              <label
-                htmlFor="campaign-batch-size"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
-              >
+              <label htmlFor="campaign-batch-size" className={labelClass}>
                 Batch Size (1-500)
               </label>
               <input
@@ -211,26 +207,45 @@ export function CampaignModal({
                 max={500}
                 value={batchSize}
                 onChange={(e) => setBatchSize(parseInt(e.target.value, 10) || 50)}
-                className={inputClass}
+                className={`${inputClass} tabular-nums`}
               />
             </div>
           </div>
 
           <div
-            className={`flex items-center gap-2 rounded-lg border p-3 text-xs ${
+            className={`rounded-xl border p-3.5 text-xs ${
               eligibleActiveCount > 0
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300'
-                : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300'
+                ? 'border-emerald-200 bg-emerald-50/90 text-emerald-950 dark:border-emerald-900/70 dark:bg-emerald-950/35 dark:text-emerald-200'
+                : 'border-amber-200 bg-amber-50/90 text-amber-950 dark:border-amber-900/70 dark:bg-amber-950/35 dark:text-amber-200'
             }`}
           >
-            <Users className="h-4 w-4 shrink-0" />
-            <span>
-              <strong>{eligibleActiveCount}</strong> active contact
-              {eligibleActiveCount === 1 ? '' : 's'} currently match this audience
-              {eligibleActiveCount === 0
-                ? ' (at least 1 active contact is required before approval).'
-                : '.'}
-            </span>
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2 font-semibold">
+                <Users className="h-4 w-4 shrink-0" />
+                <span>Eligible Recipient Summary</span>
+              </div>
+              <span className="rounded-full bg-white/80 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums dark:bg-slate-900/70">
+                {eligibleActiveCount} active
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] opacity-90">
+              {eligibleActiveCount > 0 ? (
+                <>
+                  Sends across{' '}
+                  <span className="font-semibold tabular-nums">{estimatedBatches}</span>{' '}
+                  {estimatedBatches === 1 ? 'batch' : 'batches'} (up to {batchSize}/batch).
+                  {audienceStats.excluded > 0 && (
+                    <>
+                      {' '}
+                      <span className="tabular-nums">{audienceStats.excluded}</span> opted-out,
+                      bounced, or suppressed excluded.
+                    </>
+                  )}
+                </>
+              ) : (
+                'At least 1 active contact is required before submitting for approval.'
+              )}
+            </p>
           </div>
         </form>
       )}
