@@ -16,6 +16,7 @@ import {
   School,
   Search,
   X,
+  Link2,
 } from 'lucide-react'
 
 interface SurveyHubProps {
@@ -27,6 +28,17 @@ export function SurveyHub({ surveys, onToast }: SurveyHubProps) {
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [searchTerm, setSearchTerm] = useState('')
   const [isSurveyFormOpen, setIsSurveyFormOpen] = useState(false)
+
+  const handleCopyPublicLink = async () => {
+    const url = `${window.location.origin}/survey`
+    try {
+      await navigator.clipboard.writeText(url)
+      onToast?.('success', 'Public survey link copied')
+    } catch {
+      // A browser can refuse the clipboard without a user gesture or on http.
+      onToast?.('error', 'Copy failed. The link is /survey')
+    }
+  }
 
   const filteredSurveys = useMemo(() => {
     const q = searchTerm.trim().toLowerCase()
@@ -125,6 +137,16 @@ export function SurveyHub({ surveys, onToast }: SurveyHubProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyPublicLink}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+            title="Copy the public survey link"
+          >
+            <Link2 className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+            Copy Public Survey Link
+          </button>
+
           <button
             type="button"
             onClick={handleDownloadBlankTemplate}
