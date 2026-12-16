@@ -23,6 +23,7 @@ import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard'
 import { ActivityLogs } from './components/analytics/ActivityLogs'
 import { UserManagement } from './components/admin/UserManagement'
 import { UnsubscribePortal } from './components/unsubscribe/UnsubscribePortal'
+import { EducatorSurveyForm } from './components/survey/EducatorSurveyForm'
 import { SurveyHub } from './components/survey/SurveyHub'
 import { AlertTriangle, RefreshCw, X } from 'lucide-react'
 import './App.css'
@@ -49,6 +50,17 @@ const TAB_TITLES: Record<TabKey, string> = {
   unsubscribe: 'Unsubscribe',
 }
 
+// The shared educator form lives at /survey, outside the sign-in gate and
+// outside the workspace tabs, so a district can link to it in an email.
+function isPublicSurveyPath(): boolean {
+  try {
+    const path = window.location.pathname
+    return path === '/survey' || path.startsWith('/survey/')
+  } catch {
+    return false
+  }
+}
+
 function readTabFromUrl(): TabKey {
   try {
     if (window.location.pathname.startsWith('/unsubscribe/')) {
@@ -72,6 +84,7 @@ export default function App() {
 
   const [toasts, setToasts] = useState<ToastMessage[]>([])
   const [activeTab, setActiveTab] = useState<TabKey>(readTabFromUrl)
+  const [isPublicSurvey, setIsPublicSurvey] = useState<boolean>(isPublicSurveyPath)
   const [showResetConfirm, setShowResetConfirm] = useState(false)
   const [showPalette, setShowPalette] = useState(false)
   const [showChangePassword, setShowChangePassword] = useState(false)
@@ -190,6 +203,7 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       setActiveTab(readTabFromUrl())
+      setIsPublicSurvey(isPublicSurveyPath())
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
@@ -262,6 +276,17 @@ export default function App() {
     store.resetToDefault()
     setShowResetConfirm(false)
     addToast('info', 'Demo data restored to defaults')
+  }
+
+  if (isPublicSurvey) {
+    return (
+      <div className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        <div className="mx-auto w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <EducatorSurveyForm embedded />
+        </div>
+        <ToastContainer toasts={toasts} onDismiss={removeToast} />
+      </div>
+    )
   }
 
   if (isApiConfigured && authState !== 'authenticated') {
