@@ -642,6 +642,71 @@ export function registerCampaignRoutes(router: Router) {
     })
   })
 
+  // POST /api/campaigns/:id/retry-failed — Re-queue failed recipients for active contacts (Lead/Admin)
+  router.post('/api/campaigns/:id/retry-failed', (req: ApiRequest, res: ApiResponse) => {
+    const user = requireMinimumRole('marketing_lead')(req, res)
+    if (!user) return
+
+    const campaign = campaignsDb.find((c) => c.id === req.params.id)
+    if (!campaign) {
+      res.status(404).json({ error: 'Campaign not found' })
+      return
+    }
+
+    let retriedCount = 0
+    let skippedSuppressedCount = 0
+    const retriedRecipientIds: string[] = []
+
+    for (const recipient of campaignRecipientsDb) {
+      if (recipient.campaign_id !== campaign.id) continue
+      // Suppression invariant: only terminal provider failures are eligible.
+      // Bounced, complained, unsubscribed, and skipped_suppressed recipients
+      // are never re-queued, regardless of the underlying contact state.
+      if (recipient.delivery_status !== 'failed') continue
+
+      const contact =
+        contactsDb.find((c) => c.id === recipient.contact_id) ||
+        contactsDb.find((c) => c.email.toLowerCase() === recipient.email.toLowerCase())
+
+      // Suppression invariant: a failed recipient is re-queued only when its
+      // contact is still active. Bounced, unsubscribed, or suppressed
+      // contacts (and unknown contacts) stay failed and are counted skipped.
+      if (!contact || contact.status !== 'active') {
+        skippedSuppressedCount++
+        continue
+      }
+
+      recipient.delivery_status = 'queued'
+      recipient.retry_count = 0
+      recipient.next_retry_at = undefined
+      recipient.error_message = undefined
+      recipient.sent_at = undefined
+      retriedCount++
+      retriedRecipientIds.push(recipient.id)
+    }
+
+    if (retriedCount > 0 && campaign.status === 'completed') {
+      campaign.status = 'sending'
+    }
+    campaign.updated_at = new Date().toISOString()
+
+    appendActivityLog({
+      actor_id: user.id,
+      action: 'campaign.retry_failed',
+      entity_type: 'campaign',
+      entity_id: campaign.id,
+      metadata: { retriedCount, skippedSuppressedCount },
+    })
+
+    res.status(200).json({
+      campaign,
+      retriedCount,
+      requeuedCount: retriedCount,
+      skippedSuppressedCount,
+      retriedRecipientIds,
+    })
+  })
+
   // POST /api/campaigns/:id/test-send — Send a single rendered preview email via configured provider
   router.post('/api/campaigns/:id/test-send', async (req: ApiRequest, res: ApiResponse) => {
     const user = requireAuth(req, res)

@@ -17,6 +17,8 @@ export type DeliveryStatus =
   | 'sent'
   | 'delivered'
   | 'bounced'
+  | 'complained'
+  | 'unsubscribed'
   | 'failed'
   | 'skipped_suppressed'
 
@@ -81,9 +83,12 @@ export interface CampaignRecipient {
   id: string
   campaign_id: string
   contact_id: string
+  email?: string
   delivery_status: DeliveryStatus
   provider_message_id?: string
   error_message?: string
+  retry_count?: number
+  next_retry_at?: string
   sent_at?: string
   delivered_at?: string
   bounced_at?: string

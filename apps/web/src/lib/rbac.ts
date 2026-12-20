@@ -11,6 +11,7 @@ export type Permission =
   | 'campaigns:submit'
   | 'campaigns:review'
   | 'campaigns:dispatch'
+  | 'campaigns:retry_failed'
   | 'analytics:view'
   | 'analytics:export'
   | 'users:manage'
@@ -37,6 +38,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'campaigns:submit',
     'campaigns:review',
     'campaigns:dispatch',
+    'campaigns:retry_failed',
     'analytics:view',
     'analytics:export',
   ],
@@ -51,6 +53,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'campaigns:submit',
     'campaigns:review',
     'campaigns:dispatch',
+    'campaigns:retry_failed',
     'analytics:view',
     'analytics:export',
     'users:manage',
