@@ -7,6 +7,7 @@ import {
   getDefaultUnsubscribeUrl,
   sanitizePreviewHtml,
 } from '../../lib/templateEngine'
+import { STARTER_TEMPLATES } from '../../lib/starterTemplates'
 import { ModalShell } from '../ui/ModalShell'
 import { Eye, Code, HelpCircle, AlertTriangle, CheckCircle } from 'lucide-react'
 
@@ -45,6 +46,7 @@ export function TemplateEditorModal({ template, onClose, onSaved }: TemplateEdit
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit')
   const [activeField, setActiveField] = useState<ActiveField>('bodyHtml')
   const [error, setError] = useState<string | null>(null)
+  const [selectedStarterId, setSelectedStarterId] = useState('')
 
   const subjectRef = useRef<HTMLInputElement>(null)
   const bodyHtmlRef = useRef<HTMLTextAreaElement>(null)
@@ -78,6 +80,20 @@ export function TemplateEditorModal({ template, onClose, onSaved }: TemplateEdit
     } else {
       insertAtCursor(bodyHtmlRef.current, bodyHtml, setBodyHtml)
     }
+  }
+
+  const handleLoadStarterTemplate = (starterId: string) => {
+    setSelectedStarterId(starterId)
+    const starter = STARTER_TEMPLATES.find((t) => t.id === starterId)
+    if (!starter) {
+      return
+    }
+    setName(starter.name)
+    setSubjectTemplate(starter.subject_template)
+    setBodyHtml(starter.body_html)
+    setBodyText(starter.body_text)
+    setError(null)
+    setMobileTab('edit')
   }
 
   const handleSave = (e?: React.FormEvent) => {
@@ -223,6 +239,28 @@ export function TemplateEditorModal({ template, onClose, onSaved }: TemplateEdit
           onSubmit={handleSave}
           className={`space-y-4 ${mobileTab === 'preview' ? 'hidden lg:block' : 'block'}`}
         >
+          <div>
+            <label
+              htmlFor="tpl-starter-template"
+              className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
+            >
+              Load Starter Template
+            </label>
+            <select
+              id="tpl-starter-template"
+              value={selectedStarterId}
+              onChange={(e) => handleLoadStarterTemplate(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">Select a starter template...</option>
+              {STARTER_TEMPLATES.map((starter) => (
+                <option key={starter.id} value={starter.id}>
+                  {starter.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div>
             <label
               htmlFor="tpl-name"
