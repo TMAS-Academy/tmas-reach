@@ -17,6 +17,9 @@ import {
   UserPlus,
   Download,
   Trash2,
+  KeyRound,
+  Copy,
+  Check,
   AlertCircle,
   CheckCircle2,
   Search,
@@ -43,6 +46,9 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
   const [isCsvModalOpen, setIsCsvModalOpen] = useState(false)
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null)
+  const [resetTarget, setResetTarget] = useState<User | null>(null)
+  const [resettingPassword, setResettingPassword] = useState(false)
+  const [copiedCredential, setCopiedCredential] = useState<string | null>(null)
 
   const [newEmail, setNewEmail] = useState('')
   const [newName, setNewName] = useState('')
@@ -91,6 +97,43 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
       return
     }
     setDeleteTarget(user)
+  }
+
+  const handleConfirmResetPassword = async () => {
+    if (!resetTarget || resettingPassword) return
+    setResettingPassword(true)
+    try {
+      const res = await store.resetUserPasswordAsync(resetTarget.id)
+      if (!res.success) {
+        onToast?.('error', res.error || 'Failed to reset password.')
+        setResetTarget(null)
+        return
+      }
+      if (res.temporaryPassword) {
+        setCreatedCredentials((prev) => [
+          {
+            email: resetTarget.email,
+            role: resetTarget.role,
+            temporary_password: res.temporaryPassword!,
+          },
+          ...prev.filter((c) => c.email !== resetTarget.email),
+        ])
+      }
+      onToast?.('success', `Reset password for ${resetTarget.full_name}.`)
+      setResetTarget(null)
+    } finally {
+      setResettingPassword(false)
+    }
+  }
+
+  const handleCopyCredential = async (email: string, password: string) => {
+    try {
+      await navigator.clipboard.writeText(password)
+      setCopiedCredential(email)
+      setTimeout(() => setCopiedCredential(null), 2000)
+    } catch {
+      onToast?.('error', 'Unable to copy to clipboard.')
+    }
   }
 
   const handleConfirmDeleteUser = () => {
@@ -320,6 +363,24 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
                 <code className="rounded bg-white px-2 py-0.5 text-slate-900 dark:bg-slate-900 dark:text-amber-300">
                   {cred.temporary_password}
                 </code>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyCredential(cred.email, cred.temporary_password)}
+                  aria-label={`Copy temporary password for ${cred.email}`}
+                  className="inline-flex items-center gap-1 rounded border border-amber-300/70 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:border-amber-800/70 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-amber-950/60"
+                >
+                  {copiedCredential === cred.email ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      Copy
+                    </>
+                  )}
+                </button>
               </div>
             ))}
           </div>
@@ -432,6 +493,21 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
                             <option value="marketing_lead">Marketing Lead</option>
                             <option value="administrator">Administrator</option>
                           </select>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!isApiMode) {
+                                onToast?.('error', 'Password reset requires a connected API backend.')
+                                return
+                              }
+                              setResetTarget(user)
+                            }}
+                            aria-label={`Reset password for ${user.full_name}`}
+                            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-amber-50 hover:text-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 dark:hover:bg-amber-950/50 dark:hover:text-amber-400"
+                            title="Reset password (generates a one-time temporary password)"
+                          >
+                            <KeyRound className="h-4 w-4" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleRequestDeleteUser(user)}
@@ -700,6 +776,16 @@ export function UserManagement({ users, currentUserId, onToast }: UserManagement
           )}
         </div>
       </ModalShell>
+
+      <ConfirmDialog
+        isOpen={Boolean(resetTarget)}
+        title="Reset password?"
+        message={`Reset the password for ${resetTarget?.full_name || ''} (${resetTarget?.email || ''})? A new one-time temporary password will be generated and their current password will stop working.`}
+        confirmLabel={resettingPassword ? 'Resetting...' : 'Reset password'}
+        tone="warning"
+        onConfirm={() => void handleConfirmResetPassword()}
+        onCancel={() => setResetTarget(null)}
+      />
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}

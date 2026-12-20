@@ -496,6 +496,35 @@ export function registerAuthRoutes(router: Router) {
     })
   })
 
+  // POST /api/users/:id/reset-password — Generate a one-time temporary password (Administrator only)
+  router.post('/api/users/:id/reset-password', (req: ApiRequest, res: ApiResponse) => {
+    const actor = requireMinimumRole('administrator')(req, res)
+    if (!actor) return
+
+    const target = usersDb.find((u) => u.id === req.params.id)
+    if (!target) {
+      res.status(404).json({ error: 'User not found.' })
+      return
+    }
+
+    const temporaryPassword = generateTemporaryPassword()
+    target.password_hash = hashPassword(temporaryPassword)
+    target.updated_at = new Date().toISOString()
+
+    appendActivityLog({
+      actor_id: actor.id,
+      action: 'user.password_reset',
+      entity_type: 'user',
+      entity_id: target.id,
+      metadata: { email: target.email, reset_by: actor.email },
+    })
+
+    res.status(200).json({
+      user: toPublicUser(target),
+      temporary_password: temporaryPassword,
+    })
+  })
+
   // PATCH /api/users/:id — Update user role, name, active status, or password (Administrator only)
   router.patch('/api/users/:id', (req: ApiRequest, res: ApiResponse) => {
     const actor = requireMinimumRole('administrator')(req, res)

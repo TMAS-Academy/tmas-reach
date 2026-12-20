@@ -79,4 +79,27 @@ describe('User & Team Management', () => {
     expect(updatedUsers.some((u) => u.email === 'intern2@yahoo.com')).toBe(true)
     expect(updatedUsers.some((u) => u.email === 'lead1@berkeley.edu')).toBe(true)
   })
+
+  it('prevents non-administrators from resetting another user password', async () => {
+    const nonAdmin = store.getUsers().find((u) => u.role !== 'administrator')!
+    store.setCurrentUser(nonAdmin.id)
+
+    const target = store.getUsers().find((u) => u.id !== nonAdmin.id)!
+    const res = await store.resetUserPasswordAsync(target.id)
+
+    expect(res.success).toBe(false)
+    expect(res.error).toContain('administrators')
+    expect(res.temporaryPassword).toBeUndefined()
+  })
+
+  it('requires a connected API backend for administrators to reset passwords', async () => {
+    const admin = store.getUsers().find((u) => u.role === 'administrator')!
+    store.setCurrentUser(admin.id)
+
+    const target = store.getUsers().find((u) => u.id !== admin.id)!
+    const res = await store.resetUserPasswordAsync(target.id)
+
+    expect(res.success).toBe(false)
+    expect(res.error).toContain('API')
+  })
 })

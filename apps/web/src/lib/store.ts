@@ -782,6 +782,33 @@ export class AppStore {
     return { success: true }
   }
 
+  public async resetUserPasswordAsync(
+    userId: string
+  ): Promise<{ success: boolean; temporaryPassword?: string; error?: string }> {
+    if (this.currentUser.role !== 'administrator') {
+      return { success: false, error: 'Only administrators can reset another user\'s password.' }
+    }
+    if (!this.apiMode) {
+      return { success: false, error: 'Password reset requires a connected API backend.' }
+    }
+
+    try {
+      const res = await this.client.post<{ user: User; temporary_password: string }>(
+        `/api/users/${encodeURIComponent(userId)}/reset-password`,
+        undefined,
+        { maxRetries: 0 }
+      )
+      this.logActivity('user_password_reset', 'user', userId, { email: res.user.email })
+      this.save()
+      return { success: true, temporaryPassword: res.temporary_password }
+    } catch (err) {
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : 'Failed to reset password.',
+      }
+    }
+  }
+
   public getContacts(): Contact[] {
     return [...this.contacts]
   }
