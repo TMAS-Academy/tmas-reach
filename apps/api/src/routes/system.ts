@@ -1,6 +1,11 @@
 import type { ApiRequest, ApiResponse, Router } from '../server.js'
 import { getConfig, type ApiConfig } from '../lib/config.js'
 import { requireMinimumRole } from '../middleware/rbac.js'
+import {
+  resolveStorageMode,
+  summarizeDatabaseUrl,
+  type StorageMode,
+} from '../lib/persistence.js'
 import { usersDb } from './auth.js'
 
 export type ReadinessStatus = 'pass' | 'warn' | 'fail'
@@ -17,6 +22,7 @@ export interface ReadinessReport {
   readyForLiveOutreach: boolean
   environment: string
   providerMode: 'resend' | 'mock'
+  storageMode: StorageMode
   checks: ReadinessCheckItem[]
 }
 
@@ -75,9 +81,11 @@ export function evaluateReadiness(config: ApiConfig = getConfig()): ReadinessRep
     config.webhookSigningSecret !== 'test_webhook_secret_tmas' &&
     config.webhookSigningSecret !== 'your-webhook-signing-secret'
 
-  const hasPersistentSqlite = Boolean(
-    config.sqliteDbPath && config.sqliteDbPath.trim() !== '' && config.sqliteDbPath !== ':memory:'
-  )
+  const storageMode = resolveStorageMode({
+    databaseUrl: config.databaseUrl,
+    sqliteDbPath: config.sqliteDbPath,
+  })
+  const hasPersistentStorage = storageMode !== 'memory'
 
   const hasRestrictedCors =
     config.corsOrigin !== '*' && !isLocalHostname(config.corsOrigin.split(',')[0]?.trim() || '')
@@ -132,11 +140,14 @@ export function evaluateReadiness(config: ApiConfig = getConfig()): ReadinessRep
     {
       id: 'persistence',
       label: 'Persistent database storage',
-      status: hasPersistentSqlite ? 'pass' : 'fail',
-      detail: hasPersistentSqlite
-        ? `SQLite WAL database configured at ${config.sqliteDbPath}.`
-        : 'SQLITE_DB_PATH is unset; server state is held only in memory and resets on restart.',
-      envVar: 'SQLITE_DB_PATH',
+      status: hasPersistentStorage ? 'pass' : 'fail',
+      detail:
+        storageMode === 'postgres'
+          ? `PostgreSQL storage configured via DATABASE_URL (${summarizeDatabaseUrl(config.databaseUrl)}).`
+          : storageMode === 'sqlite'
+            ? `SQLite WAL database configured at ${config.sqliteDbPath}.`
+            : 'Neither DATABASE_URL nor SQLITE_DB_PATH is set; server state is held only in memory and resets on restart.',
+      envVar: storageMode === 'postgres' ? 'DATABASE_URL' : 'SQLITE_DB_PATH',
     },
     {
       id: 'cors_origin',
@@ -192,6 +203,7 @@ export function evaluateReadiness(config: ApiConfig = getConfig()): ReadinessRep
     readyForLiveOutreach: checks.every((c) => c.status === 'pass'),
     environment: config.nodeEnv,
     providerMode: hasRealResendKey ? 'resend' : 'mock',
+    storageMode,
     checks,
   }
 }
