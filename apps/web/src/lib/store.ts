@@ -65,6 +65,25 @@ function buildContactsCsv(rows: Partial<Contact>[]): string {
   return [header, ...lines].join('\n')
 }
 
+export function buildCampaignRecipientsCsv(
+  recipients: CampaignRecipient[],
+  contacts: Contact[]
+): string {
+  const contactById = new Map(contacts.map((c) => [c.id, c]))
+  const header = 'email,status,sent_at,error_message'
+  const lines = recipients.map((r) => {
+    const contact = contactById.get(r.contact_id)
+    const email = r.email || contact?.email || r.contact_id
+    return [
+      escapeCsvField(email),
+      escapeCsvField(r.delivery_status),
+      escapeCsvField(r.sent_at || ''),
+      escapeCsvField(r.error_message || ''),
+    ].join(',')
+  })
+  return [header, ...lines].join('\n')
+}
+
 function cloneData<T>(value: T): T {
   if (typeof structuredClone === 'function') {
     return structuredClone(value)
@@ -1356,6 +1375,105 @@ export class AppStore {
       return {
         sentCount: 0,
         errors: [err instanceof Error ? err.message : 'Failed to dispatch batch.'],
+      }
+    }
+  }
+
+  public retryFailedCampaignRecipients(campaignId: string): {
+    success: boolean
+    retriedCount: number
+    skippedSuppressedCount: number
+    error?: string
+  } {
+    const campaign = this.campaigns.find((c) => c.id === campaignId)
+    if (!campaign) {
+      return { success: false, retriedCount: 0, skippedSuppressedCount: 0, error: 'Campaign not found.' }
+    }
+
+    const contactById = new Map(this.contacts.map((c) => [c.id, c]))
+    const contactByEmail = new Map(
+      this.contacts.map((c) => [c.email.toLowerCase(), c])
+    )
+    let retriedCount = 0
+    let skippedSuppressedCount = 0
+
+    this.recipients = this.recipients.map((r) => {
+      if (r.campaign_id !== campaignId) return r
+      // Suppression invariant: only failed recipients are eligible. Bounced,
+      // complained, and unsubscribed recipients are never re-queued.
+      if (r.delivery_status !== 'failed') return r
+
+      const contact =
+        contactById.get(r.contact_id) ||
+        (r.email ? contactByEmail.get(r.email.toLowerCase()) : undefined)
+
+      // Suppression invariant: only active contacts may be re-queued.
+      if (!contact || contact.status !== 'active') {
+        skippedSuppressedCount++
+        return r
+      }
+
+      retriedCount++
+      return {
+        ...r,
+        delivery_status: 'queued' as const,
+        error_message: undefined,
+        sent_at: undefined,
+        retry_count: 0,
+        next_retry_at: undefined,
+      }
+    })
+
+    if (retriedCount > 0) {
+      this.campaigns = this.campaigns.map((c) =>
+        c.id === campaignId && c.status === 'completed'
+          ? { ...c, status: 'sending' as const, updated_at: new Date().toISOString() }
+          : c
+      )
+    }
+
+    this.logActivity('campaign_failed_retried', 'campaign', campaignId, {
+      retriedCount,
+      skippedSuppressedCount,
+    })
+    this.save()
+    if (this.apiMode) {
+      this.runApiSync(() =>
+        this.client.post(`/api/campaigns/${encodeURIComponent(campaignId)}/retry-failed`)
+      )
+    }
+    return { success: true, retriedCount, skippedSuppressedCount }
+  }
+
+  public async retryFailedCampaignRecipientsAsync(campaignId: string): Promise<{
+    success: boolean
+    retriedCount: number
+    skippedSuppressedCount: number
+    error?: string
+  }> {
+    if (!this.apiMode) {
+      return this.retryFailedCampaignRecipients(campaignId)
+    }
+
+    try {
+      const res = await this.client.post<{
+        retriedCount: number
+        skippedSuppressedCount?: number
+      }>(`/api/campaigns/${encodeURIComponent(campaignId)}/retry-failed`, undefined, {
+        maxRetries: 0,
+      })
+      await this.hydrateFromApi()
+      return {
+        success: true,
+        retriedCount: res.retriedCount ?? 0,
+        skippedSuppressedCount: res.skippedSuppressedCount ?? 0,
+      }
+    } catch (err) {
+      return {
+        success: false,
+        retriedCount: 0,
+        skippedSuppressedCount: 0,
+        error: err instanceof Error ? err.message : 'Failed to retry failed deliveries.',
       }
     }
   }

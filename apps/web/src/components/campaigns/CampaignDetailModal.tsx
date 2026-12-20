@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Campaign, Contact, EmailTemplate, UserRole } from '../../types'
-import { store } from '../../lib/store'
+import { store, buildCampaignRecipientsCsv } from '../../lib/store'
 import { hasPermission } from '../../lib/rbac'
 import {
   renderTemplateString,
@@ -23,6 +23,7 @@ import {
   RotateCcw,
   Edit2,
   Lock,
+  Download,
 } from 'lucide-react'
 
 interface CampaignDetailModalProps {
@@ -72,9 +73,11 @@ export function CampaignDetailModal({
   const [recipientSearch, setRecipientSearch] = useState('')
   const [sendingTest, setSendingTest] = useState(false)
   const [dispatching, setDispatching] = useState(false)
+  const [retryingFailed, setRetryingFailed] = useState(false)
 
   const canReview = hasPermission(userRole, 'campaigns:review')
   const canDispatch = hasPermission(userRole, 'campaigns:dispatch')
+  const canRetryFailed = hasPermission(userRole, 'campaigns:retry_failed')
 
   const contactById = useMemo(
     () => new Map(contacts.map((c) => [c.id, c])),
@@ -97,17 +100,21 @@ export function CampaignDetailModal({
     let queued = 0
     let delivered = 0
     let bounced = 0
+    let failed = 0
     let suppressed = 0
     recipients.forEach((r) => {
       if (r.delivery_status === 'queued') queued++
       else if (r.delivery_status === 'delivered') delivered++
       else if (r.delivery_status === 'bounced') bounced++
+      else if (r.delivery_status === 'failed') failed++
       else if (r.delivery_status === 'skipped_suppressed') suppressed++
     })
-    const processed = delivered + bounced + suppressed
+    const processed = delivered + bounced + failed + suppressed
     const progressPct = recipients.length > 0 ? Math.round((processed / recipients.length) * 100) : 0
-    return { queued, delivered, bounced, suppressed, processed, progressPct }
+    return { queued, delivered, bounced, failed, suppressed, processed, progressPct }
   }, [recipients])
+
+  const failedRecipientCount = recipients.filter((r) => r.delivery_status === 'failed').length
 
   const filteredRecipients = useMemo(() => {
     const q = recipientSearch.trim().toLowerCase()
@@ -230,6 +237,53 @@ export function CampaignDetailModal({
       onUpdated()
     } finally {
       setDispatching(false)
+    }
+  }
+
+  const handleExportRecipientsCsv = () => {
+    const csvContent = buildCampaignRecipientsCsv(recipients, contacts)
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `campaign_${campaign.id}_recipients.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    onToast?.('success', `Exported ${recipients.length} recipient(s) to CSV.`)
+  }
+
+  const handleRetryFailed = async () => {
+    setActionError(null)
+    if (!store.isApiMode()) {
+      const res = store.retryFailedCampaignRecipients(campaign.id)
+      if (!res.success) {
+        setActionError(res.error || 'Failed to retry failed deliveries.')
+        return
+      }
+      if (res.retriedCount === 0) {
+        onToast?.('info', 'No failed recipients were re-queued.')
+      } else {
+        onToast?.('success', `Re-queued ${res.retriedCount} failed recipient(s).`)
+      }
+      onUpdated()
+      return
+    }
+
+    setRetryingFailed(true)
+    try {
+      const res = await store.retryFailedCampaignRecipientsAsync(campaign.id)
+      if (!res.success) {
+        setActionError(res.error || 'Failed to retry failed deliveries.')
+        return
+      }
+      if (res.retriedCount === 0) {
+        onToast?.('info', 'No failed recipients were re-queued.')
+      } else {
+        onToast?.('success', `Re-queued ${res.retriedCount} failed recipient(s).`)
+      }
+      onUpdated()
+    } finally {
+      setRetryingFailed(false)
     }
   }
 
@@ -415,7 +469,7 @@ export function CampaignDetailModal({
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-center text-xs tabular-nums sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 text-center text-xs tabular-nums sm:grid-cols-5">
                   <div className="rounded-lg border border-slate-200/70 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-800/60">
                     <div className="font-bold text-slate-900 dark:text-white">{recipientCounts.queued}</div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400">Queued</div>
@@ -432,6 +486,39 @@ export function CampaignDetailModal({
                     <div className="font-bold">{recipientCounts.suppressed}</div>
                     <div className="text-[11px] text-purple-700 dark:text-purple-400">Suppressed</div>
                   </div>
+                  <div className="rounded-lg border border-amber-200/70 bg-amber-50/80 p-2 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                    <div className="font-bold">{recipientCounts.failed}</div>
+                    <div className="text-[11px] text-amber-700 dark:text-amber-400">Failed</div>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportRecipientsCsv}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors"
+                  >
+                    <Download className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                    Export Recipients CSV
+                  </button>
+                  {failedRecipientCount > 0 &&
+                    (canRetryFailed ? (
+                      <button
+                        type="button"
+                        disabled={retryingFailed}
+                        onClick={() => void handleRetryFailed()}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition-colors"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        {retryingFailed
+                          ? 'Retrying Failed...'
+                          : `Retry Failed (${failedRecipientCount})`}
+                      </button>
+                    ) : (
+                      <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400">
+                        <Lock className="h-3 w-3 shrink-0" /> Retry Failed Requires Lead / Admin
+                      </span>
+                    ))}
                 </div>
 
                 <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
@@ -455,8 +542,12 @@ export function CampaignDetailModal({
                     >
                       <option value="all">All Statuses</option>
                       <option value="queued">Queued</option>
+                      <option value="sent">Sent</option>
                       <option value="delivered">Delivered</option>
                       <option value="bounced">Bounced</option>
+                      <option value="complained">Complained</option>
+                      <option value="unsubscribed">Unsubscribed</option>
+                      <option value="failed">Failed</option>
                       <option value="skipped_suppressed">Suppressed</option>
                     </select>
                   </div>
@@ -500,9 +591,12 @@ export function CampaignDetailModal({
                                     className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${
                                       rcp.delivery_status === 'delivered'
                                         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                                        : rcp.delivery_status === 'bounced'
+                                        : rcp.delivery_status === 'bounced' ||
+                                            rcp.delivery_status === 'complained' ||
+                                            rcp.delivery_status === 'failed'
                                           ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
-                                          : rcp.delivery_status === 'queued'
+                                          : rcp.delivery_status === 'queued' ||
+                                              rcp.delivery_status === 'sent'
                                             ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                             : 'bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-400'
                                     }`}

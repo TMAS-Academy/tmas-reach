@@ -219,6 +219,226 @@ describe('API Route Validation, RBAC & State Transitions', () => {
     expect(campaignRecipientsDb[0].delivery_status).toBe('unsubscribed')
   })
 
+  it('retry-failed re-queues only failed recipients for active contacts and logs the action', async () => {
+    const baseUrl = await startTestApp()
+    const now = new Date().toISOString()
+
+    contactsDb.push(
+      {
+        id: 'cnt_retry_active',
+        email: 'retry.active@school.edu',
+        status: 'active',
+        unsubscribe_token: 'tok_retry_active',
+        created_by: 'usr_i',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: 'cnt_retry_bounced',
+        email: 'retry.bounced@school.edu',
+        status: 'bounced',
+        unsubscribe_token: 'tok_retry_bounced',
+        created_by: 'usr_i',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: 'cnt_retry_unsub',
+        email: 'retry.unsub@school.edu',
+        status: 'unsubscribed',
+        unsubscribe_token: 'tok_retry_unsub',
+        created_by: 'usr_i',
+        created_at: now,
+        updated_at: now,
+      }
+    )
+
+    campaignsDb.push({
+      id: 'cmp_retry_failed',
+      name: 'Retry Failed Test',
+      template_id: templatesDb[0].id,
+      target_audience_tag: 'all',
+      status: 'completed',
+      batch_size: 10,
+      created_by: 'usr_i',
+      created_at: now,
+      updated_at: now,
+    })
+
+    campaignRecipientsDb.push(
+      {
+        id: 'rcp_active_failed',
+        campaign_id: 'cmp_retry_failed',
+        contact_id: 'cnt_retry_active',
+        email: 'retry.active@school.edu',
+        personalized_subject: 'Hi',
+        personalized_body: 'Body',
+        delivery_status: 'failed',
+        error_message: 'Temporary provider error',
+        retry_count: 3,
+        next_retry_at: now,
+      },
+      {
+        id: 'rcp_bounced_contact_failed',
+        campaign_id: 'cmp_retry_failed',
+        contact_id: 'cnt_retry_bounced',
+        email: 'retry.bounced@school.edu',
+        personalized_subject: 'Hi',
+        personalized_body: 'Body',
+        delivery_status: 'failed',
+        error_message: 'Temporary provider error',
+        retry_count: 3,
+      },
+      {
+        id: 'rcp_unsub_contact_failed',
+        campaign_id: 'cmp_retry_failed',
+        contact_id: 'cnt_retry_unsub',
+        email: 'retry.unsub@school.edu',
+        personalized_subject: 'Hi',
+        personalized_body: 'Body',
+        delivery_status: 'failed',
+        error_message: 'Temporary provider error',
+        retry_count: 3,
+      },
+      {
+        id: 'rcp_bounced_recipient',
+        campaign_id: 'cmp_retry_failed',
+        contact_id: 'cnt_retry_active',
+        email: 'retry.active@school.edu',
+        personalized_subject: 'Hi',
+        personalized_body: 'Body',
+        delivery_status: 'bounced',
+      },
+      {
+        id: 'rcp_complained_recipient',
+        campaign_id: 'cmp_retry_failed',
+        contact_id: 'cnt_retry_active',
+        email: 'retry.active@school.edu',
+        personalized_subject: 'Hi',
+        personalized_body: 'Body',
+        delivery_status: 'complained',
+      },
+      {
+        id: 'rcp_unsubscribed_recipient',
+        campaign_id: 'cmp_retry_failed',
+        contact_id: 'cnt_retry_active',
+        email: 'retry.active@school.edu',
+        personalized_subject: 'Hi',
+        personalized_body: 'Body',
+        delivery_status: 'unsubscribed',
+      },
+      {
+        id: 'rcp_missing_contact_failed',
+        campaign_id: 'cmp_retry_failed',
+        contact_id: 'cnt_missing',
+        email: 'missing@school.edu',
+        personalized_subject: 'Hi',
+        personalized_body: 'Body',
+        delivery_status: 'failed',
+        error_message: 'Temporary provider error',
+        retry_count: 3,
+      }
+    )
+
+    const res = await fetch(`${baseUrl}/api/campaigns/cmp_retry_failed/retry-failed`, {
+      method: 'POST',
+      headers: { 'x-user-role': 'marketing_lead', 'x-user-id': 'usr_l' },
+    })
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as {
+      retriedCount: number
+      skippedSuppressedCount: number
+      retriedRecipientIds: string[]
+      campaign: { status: string }
+    }
+    expect(body.retriedCount).toBe(1)
+    expect(body.retriedRecipientIds).toEqual(['rcp_active_failed'])
+    expect(body.skippedSuppressedCount).toBe(3)
+    expect(body.campaign.status).toBe('sending')
+
+    const byId = new Map(campaignRecipientsDb.map((r) => [r.id, r]))
+    expect(byId.get('rcp_active_failed')?.delivery_status).toBe('queued')
+    expect(byId.get('rcp_active_failed')?.retry_count).toBe(0)
+    expect(byId.get('rcp_active_failed')?.error_message).toBeUndefined()
+    expect(byId.get('rcp_active_failed')?.next_retry_at).toBeUndefined()
+    // Suppression invariants: ineligible recipients are never re-queued.
+    expect(byId.get('rcp_bounced_contact_failed')?.delivery_status).toBe('failed')
+    expect(byId.get('rcp_unsub_contact_failed')?.delivery_status).toBe('failed')
+    expect(byId.get('rcp_missing_contact_failed')?.delivery_status).toBe('failed')
+    expect(byId.get('rcp_bounced_recipient')?.delivery_status).toBe('bounced')
+    expect(byId.get('rcp_complained_recipient')?.delivery_status).toBe('complained')
+    expect(byId.get('rcp_unsubscribed_recipient')?.delivery_status).toBe('unsubscribed')
+
+    const log = activityLogsDb.find((entry) => entry.action === 'campaign.retry_failed')
+    expect(log?.entity_type).toBe('campaign')
+    expect(log?.entity_id).toBe('cmp_retry_failed')
+    expect(log?.metadata).toMatchObject({ retriedCount: 1, skippedSuppressedCount: 3 })
+  })
+
+  it('retry-failed is Lead/Admin only and returns 404 for unknown campaigns', async () => {
+    const baseUrl = await startTestApp()
+    const now = new Date().toISOString()
+
+    contactsDb.push({
+      id: 'cnt_rbac_active',
+      email: 'rbac.active@school.edu',
+      status: 'active',
+      unsubscribe_token: 'tok_rbac_active',
+      created_by: 'usr_i',
+      created_at: now,
+      updated_at: now,
+    })
+    campaignsDb.push({
+      id: 'cmp_retry_rbac',
+      name: 'Retry RBAC Test',
+      template_id: templatesDb[0].id,
+      target_audience_tag: 'all',
+      status: 'completed',
+      batch_size: 10,
+      created_by: 'usr_i',
+      created_at: now,
+      updated_at: now,
+    })
+    campaignRecipientsDb.push({
+      id: 'rcp_rbac_failed',
+      campaign_id: 'cmp_retry_rbac',
+      contact_id: 'cnt_rbac_active',
+      email: 'rbac.active@school.edu',
+      personalized_subject: 'Hi',
+      personalized_body: 'Body',
+      delivery_status: 'failed',
+      error_message: 'Temporary provider error',
+      retry_count: 3,
+    })
+
+    const internRes = await fetch(`${baseUrl}/api/campaigns/cmp_retry_rbac/retry-failed`, {
+      method: 'POST',
+      headers: { 'x-user-role': 'marketing_intern', 'x-user-id': 'usr_i' },
+    })
+    expect(internRes.status).toBe(403)
+    expect(campaignRecipientsDb[0].delivery_status).toBe('failed')
+
+    const unauthRes = await fetch(`${baseUrl}/api/campaigns/cmp_retry_rbac/retry-failed`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer not-a-real-token' },
+    })
+    expect(unauthRes.status).toBe(401)
+    expect(campaignRecipientsDb[0].delivery_status).toBe('failed')
+
+    const adminRes = await fetch(`${baseUrl}/api/campaigns/cmp_retry_rbac/retry-failed`, {
+      method: 'POST',
+      headers: { 'x-user-role': 'administrator', 'x-user-id': 'usr_a' },
+    })
+    expect(adminRes.status).toBe(200)
+    expect(campaignRecipientsDb[0].delivery_status).toBe('queued')
+
+    const missingRes = await fetch(`${baseUrl}/api/campaigns/cmp_does_not_exist/retry-failed`, {
+      method: 'POST',
+      headers: { 'x-user-role': 'marketing_lead', 'x-user-id': 'usr_l' },
+    })
+    expect(missingRes.status).toBe(404)
+  })
+
   it('prevents double-promoting a survey submission', async () => {
     const baseUrl = await startTestApp()
 
