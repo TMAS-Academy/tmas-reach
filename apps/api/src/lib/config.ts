@@ -15,6 +15,8 @@ export interface ApiConfig {
   resendApiKey?: string
   emailFromAddress: string
   sqliteDbPath?: string
+  /** PostgreSQL connection string; when set, the PostgreSQL storage adapter is used instead of SQLite. */
+  databaseUrl?: string
   bodyLimitBytes: number
   rateLimitPerSec: number
   schedulerIntervalMs: number
@@ -72,6 +74,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
 
   const resendApiKey = env.RESEND_API_KEY?.trim() || undefined
   const sqliteDbPath = env.SQLITE_DB_PATH?.trim() || undefined
+  const databaseUrl = env.DATABASE_URL?.trim() || undefined
   const authSecret = env.AUTH_SECRET?.trim() || 'dev_insecure_auth_secret_change_me'
   const bootstrapAdminEmail = env.ADMIN_EMAIL?.trim().toLowerCase() || undefined
   const bootstrapAdminPassword = env.ADMIN_PASSWORD?.trim() || undefined
@@ -92,6 +95,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     resendApiKey,
     emailFromAddress: env.EMAIL_FROM_ADDRESS?.trim() || 'outreach@example.com',
     sqliteDbPath,
+    databaseUrl,
     bodyLimitBytes: parsePositiveInt(env.BODY_LIMIT_BYTES, 1_048_576),
     rateLimitPerSec: parsePositiveNumber(env.RATE_LIMIT_PER_SEC, 8),
     schedulerIntervalMs: parseNonNegativeInt(env.SCHEDULER_INTERVAL_MS, 15_000),

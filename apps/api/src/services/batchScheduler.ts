@@ -305,9 +305,9 @@ export function startBatchSchedulerLoop(options: BatchSchedulerLoopOptions = {})
 
   schedulerTimer = setInterval(() => {
     void runBatchSchedulerTick(sender)
-      .then((res) => {
+      .then(async (res) => {
         if (res.campaignsProcessed > 0) {
-          syncPersistence()
+          await syncPersistence()
           options.logger?.info('batch_scheduler_tick', {
             campaignsProcessed: res.campaignsProcessed,
             emailsSent: res.emailsSent,

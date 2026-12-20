@@ -12,7 +12,7 @@ Deploy `apps/api` on any Node.js 22 host with a persistent volume (Railway, Rend
 - **Build Command:** `npm ci && npm run build`
 - **Start Command:** `npm start`
 - **Health Checks:** `GET /api/health` and `GET /api/ready`
-- **Persistent Volume:** Mount a disk at `/data` and set `SQLITE_DB_PATH=/data/tmas-reach.sqlite`
+- **Persistent Volume:** Mount a disk at `/data` and set `SQLITE_DB_PATH=/data/tmas-reach.sqlite`, or skip the disk entirely and set `DATABASE_URL` for managed PostgreSQL (see Storage Adapters below)
 
 ### Required API Environment Variables
 
@@ -30,7 +30,15 @@ Deploy `apps/api` on any Node.js 22 host with a persistent volume (Railway, Rend
 
 Optional bootstrap env vars (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`) seed an initial administrator on startup if the database has no users yet. Leave them unset if you prefer completing the browser setup screen on first launch.
 
-If you also maintain a PostgreSQL database, apply `db/migrations/001_initial_schema.sql` followed by `db/migrations/002_auth_and_delivery_metadata.sql`.
+### Storage adapters (SQLite default, PostgreSQL optional)
+
+Exactly one persistent store is active at a time, selected at startup:
+
+1. **PostgreSQL** when `DATABASE_URL` is set. Use this on hosts without a persistent local disk (managed Postgres such as Supabase, Neon, or Railway Postgres). Apply `db/migrations/001_initial_schema.sql`, then `db/migrations/002_auth_and_delivery_metadata.sql`, then `db/migrations/003_app_storage_alignment.sql` to the target database first. Example: `DATABASE_URL=postgresql://user:password@db.example.com:5432/tmas_reach` (append `?sslmode=require` for providers that require TLS). The adapter also creates its tables when it finds an empty database. Never commit a real `DATABASE_URL`; set it in the host's environment settings.
+2. **SQLite WAL** (default) when `DATABASE_URL` is unset and `SQLITE_DB_PATH` points at a file on a persistent volume, as described above.
+3. **In-memory** when neither variable is set. State resets on restart and the Production Readiness panel reports this storage mode.
+
+`DATABASE_URL` takes precedence over `SQLITE_DB_PATH` when both are set. The readiness check and the `storageMode` field on `GET /api/system/readiness` report the active mode (`postgres`, `sqlite`, or `memory`); the PostgreSQL detail never includes credentials.
 
 ---
 

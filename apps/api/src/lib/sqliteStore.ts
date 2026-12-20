@@ -1,30 +1,18 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { contactsDb, type ContactRecord, type ContactStatus } from '../routes/contacts.js'
 import {
-  campaignsDb,
-  campaignRecipientsDb,
-  templatesDb,
-  type CampaignRecord,
-  type CampaignRecipientRecord,
-  type CampaignStatus,
-  type EmailTemplateRecord,
-} from '../routes/campaigns.js'
-import { surveysDb, type SurveyRecord } from '../routes/surveys.js'
-import { activityLogsDb, type ActivityLogRecord } from '../routes/logs.js'
-import { usersDb, type UserRecord } from '../routes/auth.js'
-import type { UserRole } from '../middleware/rbac.js'
+  captureInMemorySnapshot,
+  hydrateInMemoryStoresFromSnapshot,
+  snapshotFromRows,
+  type PersistenceSnapshot,
+  type PersistenceStore,
+  type StorageMode,
+} from './persistence.js'
+import { PostgresStore, createPostgresStore, type PgPoolLike } from './postgresStore.js'
 
-export interface PersistenceSnapshot {
-  users: UserRecord[]
-  contacts: ContactRecord[]
-  templates: EmailTemplateRecord[]
-  campaigns: CampaignRecord[]
-  recipients: CampaignRecipientRecord[]
-  surveys: SurveyRecord[]
-  activityLogs: ActivityLogRecord[]
-}
+export type { PersistenceSnapshot, PersistenceStore, StorageMode } from './persistence.js'
+export type { PgPoolLike } from './postgresStore.js'
 
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS users (
@@ -140,7 +128,10 @@ CREATE TABLE IF NOT EXISTS processed_webhooks (
 );
 `
 
-export class SqliteStore {
+export class SqliteStore implements PersistenceStore {
+  public readonly storageMode: StorageMode = 'sqlite'
+  /** Alias for storageMode, kept for callers that probe `.mode`. */
+  public readonly mode: StorageMode = 'sqlite'
   public readonly dbPath: string
   public readonly db: DatabaseSync
   private closed = false
@@ -181,165 +172,41 @@ export class SqliteStore {
   }
 
   public loadSnapshot(): PersistenceSnapshot {
-    const userRows = this.db
+    const users = this.db
       .prepare('SELECT * FROM users ORDER BY created_at ASC')
       .all() as Array<Record<string, unknown>>
-    const users: UserRecord[] = userRows.map((row) => ({
-      id: String(row.id),
-      email: String(row.email),
-      full_name: String(row.full_name),
-      role: String(row.role) as UserRole,
-      is_active: Boolean(row.is_active),
-      password_hash: String(row.password_hash),
-      created_at: String(row.created_at),
-      updated_at: String(row.updated_at),
-    }))
-
-    const contactRows = this.db
+    const contacts = this.db
       .prepare('SELECT * FROM contacts ORDER BY created_at DESC')
       .all() as Array<Record<string, unknown>>
-    const contacts: ContactRecord[] = contactRows.map((row) => ({
-      id: String(row.id),
-      email: String(row.email),
-      first_name: row.first_name ? String(row.first_name) : '',
-      last_name: row.last_name ? String(row.last_name) : '',
-      organization: row.organization ? String(row.organization) : '',
-      district: row.district ? String(row.district) : '',
-      job_role: row.job_role ? String(row.job_role) : '',
-      audience_tag: row.audience_tag ? String(row.audience_tag) : 'educators',
-      status: String(row.status) as ContactStatus,
-      unsubscribe_token: String(row.unsubscribe_token),
-      notes: row.notes ? String(row.notes) : '',
-      last_contacted_at: row.last_contacted_at != null ? String(row.last_contacted_at) : undefined,
-      created_by: String(row.created_by),
-      created_at: String(row.created_at),
-      updated_at: String(row.updated_at),
-    }))
-
-    const templateRows = this.db
+    const templates = this.db
       .prepare('SELECT * FROM email_templates ORDER BY created_at DESC')
       .all() as Array<Record<string, unknown>>
-    const templates: EmailTemplateRecord[] = templateRows.map((row) => ({
-      id: String(row.id),
-      name: String(row.name),
-      subject_template: String(row.subject_template),
-      body_html: row.body_html != null ? String(row.body_html) : undefined,
-      body_text: row.body_text != null ? String(row.body_text) : undefined,
-      created_by: String(row.created_by),
-      created_at: String(row.created_at),
-      updated_at: String(row.updated_at),
-    }))
-
-    const campaignRows = this.db
+    const campaigns = this.db
       .prepare('SELECT * FROM campaigns ORDER BY created_at DESC')
       .all() as Array<Record<string, unknown>>
-    const campaigns: CampaignRecord[] = campaignRows.map((row) => ({
-      id: String(row.id),
-      name: String(row.name),
-      template_id: String(row.template_id),
-      target_audience_tag: String(row.target_audience_tag),
-      status: String(row.status) as CampaignStatus,
-      scheduled_at: row.scheduled_at != null ? String(row.scheduled_at) : undefined,
-      batch_size: Number(row.batch_size),
-      created_by: String(row.created_by),
-      reviewed_by: row.reviewed_by != null ? String(row.reviewed_by) : undefined,
-      reviewed_at: row.reviewed_at != null ? String(row.reviewed_at) : undefined,
-      review_notes: row.review_notes != null ? String(row.review_notes) : undefined,
-      created_at: String(row.created_at),
-      updated_at: String(row.updated_at),
-    }))
-
-    const recipientRows = this.db
+    const recipients = this.db
       .prepare('SELECT * FROM campaign_recipients')
       .all() as Array<Record<string, unknown>>
-    const recipients: CampaignRecipientRecord[] = recipientRows.map((row) => ({
-      id: String(row.id),
-      campaign_id: String(row.campaign_id),
-      contact_id: String(row.contact_id),
-      email: String(row.email),
-      personalized_subject: String(row.personalized_subject),
-      personalized_body: String(row.personalized_body),
-      delivery_status: String(row.delivery_status) as CampaignRecipientRecord['delivery_status'],
-      provider_message_id: row.provider_message_id != null ? String(row.provider_message_id) : undefined,
-      error_message: row.error_message != null ? String(row.error_message) : undefined,
-      retry_count: row.retry_count != null ? Number(row.retry_count) : 0,
-      next_retry_at: row.next_retry_at != null ? String(row.next_retry_at) : undefined,
-      sent_at: row.sent_at != null ? String(row.sent_at) : undefined,
-      delivered_at: row.delivered_at != null ? String(row.delivered_at) : undefined,
-      bounced_at: row.bounced_at != null ? String(row.bounced_at) : undefined,
-      created_at: row.created_at != null ? String(row.created_at) : undefined,
-    }))
-
-    const surveyRows = this.db
+    const surveys = this.db
       .prepare('SELECT * FROM surveys ORDER BY submitted_at DESC')
       .all() as Array<Record<string, unknown>>
-    const surveys: SurveyRecord[] = surveyRows.map((row) => {
-      let gradeLevels: string[] = []
-      try {
-        const parsed = JSON.parse(String(row.grade_levels_json || '[]'))
-        if (Array.isArray(parsed)) gradeLevels = parsed.map(String)
-      } catch {
-        gradeLevels = []
-      }
-      return {
-        id: String(row.id),
-        email: String(row.email),
-        first_name: String(row.first_name),
-        last_name: String(row.last_name),
-        organization: String(row.organization),
-        district: row.district ? String(row.district) : '',
-        job_role: String(row.job_role),
-        audience_tag: String(row.audience_tag),
-        grade_levels: gradeLevels,
-        estimated_students: row.estimated_students != null ? Number(row.estimated_students) : undefined,
-        notes: row.notes != null ? String(row.notes) : '',
-        consent_outreach: Boolean(row.consent_outreach),
-        status: String(row.status) as SurveyRecord['status'],
-        submitted_at: String(row.submitted_at),
-      }
-    })
-
-    const logRows = this.db
+    const activityLogs = this.db
       .prepare('SELECT * FROM activity_logs ORDER BY created_at DESC LIMIT 2000')
       .all() as Array<Record<string, unknown>>
-    const activityLogs: ActivityLogRecord[] = logRows.map((row) => {
-      let metadata: Record<string, unknown> = {}
-      try {
-        const parsed = JSON.parse(String(row.metadata_json || '{}'))
-        if (parsed && typeof parsed === 'object') metadata = parsed as Record<string, unknown>
-      } catch {
-        metadata = {}
-      }
-      return {
-        id: String(row.id),
-        actor_id: row.actor_id != null ? String(row.actor_id) : null,
-        actor_name: row.actor_name != null ? String(row.actor_name) : undefined,
-        action: String(row.action),
-        entity_type: String(row.entity_type),
-        entity_id: row.entity_id != null ? String(row.entity_id) : null,
-        metadata,
-        created_at: String(row.created_at),
-      }
-    })
-
-    return { users, contacts, templates, campaigns, recipients, surveys, activityLogs }
+    return snapshotFromRows({ users, contacts, templates, campaigns, recipients, surveys, activityLogs })
   }
 
   public hydrateInMemoryStores(): void {
-    const snap = this.loadSnapshot()
-
-    usersDb.splice(0, usersDb.length, ...snap.users)
-    contactsDb.splice(0, contactsDb.length, ...snap.contacts)
-    if (snap.templates.length > 0) {
-      templatesDb.splice(0, templatesDb.length, ...snap.templates)
-    }
-    campaignsDb.splice(0, campaignsDb.length, ...snap.campaigns)
-    campaignRecipientsDb.splice(0, campaignRecipientsDb.length, ...snap.recipients)
-    surveysDb.splice(0, surveysDb.length, ...snap.surveys)
-    activityLogsDb.splice(0, activityLogsDb.length, ...snap.activityLogs)
+    hydrateInMemoryStoresFromSnapshot(this.loadSnapshot())
   }
 
+
   public syncFromInMemoryStores(): void {
+    if (this.closed) return
+    this.saveSnapshot(captureInMemorySnapshot())
+  }
+
+  public saveSnapshot(snapshot: PersistenceSnapshot): void {
     if (this.closed) return
 
     this.db.exec('BEGIN IMMEDIATE')
@@ -357,7 +224,7 @@ export class SqliteStore {
           id, email, full_name, role, is_active, password_hash, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      for (const u of usersDb) {
+      for (const u of snapshot.users) {
         insertUser.run(
           u.id,
           u.email,
@@ -377,7 +244,7 @@ export class SqliteStore {
           created_by, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      for (const c of contactsDb) {
+      for (const c of snapshot.contacts) {
         insertContact.run(
           c.id,
           c.email,
@@ -402,7 +269,7 @@ export class SqliteStore {
           id, name, subject_template, body_html, body_text, created_by, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      for (const t of templatesDb) {
+      for (const t of snapshot.templates) {
         insertTemplate.run(
           t.id,
           t.name,
@@ -421,7 +288,7 @@ export class SqliteStore {
           batch_size, created_by, reviewed_by, reviewed_at, review_notes, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      for (const cmp of campaignsDb) {
+      for (const cmp of snapshot.campaigns) {
         insertCampaign.run(
           cmp.id,
           cmp.name,
@@ -456,7 +323,7 @@ export class SqliteStore {
           bounced_at = excluded.bounced_at,
           created_at = excluded.created_at`
       )
-      for (const r of campaignRecipientsDb) {
+      for (const r of snapshot.recipients) {
         insertRecipient.run(
           r.id,
           r.campaign_id,
@@ -482,7 +349,7 @@ export class SqliteStore {
           grade_levels_json, estimated_students, notes, consent_outreach, status, submitted_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      for (const s of surveysDb) {
+      for (const s of snapshot.surveys) {
         insertSurvey.run(
           s.id,
           s.email,
@@ -506,7 +373,7 @@ export class SqliteStore {
           id, actor_id, actor_name, action, entity_type, entity_id, metadata_json, created_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      for (const log of activityLogsDb) {
+      for (const log of snapshot.activityLogs) {
         insertLog.run(
           log.id,
           log.actor_id,
@@ -551,15 +418,15 @@ export class SqliteStore {
   }
 }
 
-let activeStore: SqliteStore | null = null
+let activeStore: PersistenceStore | null = null
 
-export function getActiveStore(): SqliteStore | null {
+export function getActiveStore(): PersistenceStore | null {
   return activeStore
 }
 
 export function initPersistence(dbPath?: string): SqliteStore | null {
   if (activeStore) {
-    activeStore.close()
+    void activeStore.close()
     activeStore = null
   }
   if (!dbPath) return null
@@ -570,16 +437,65 @@ export function initPersistence(dbPath?: string): SqliteStore | null {
   return store
 }
 
-export function syncPersistence(): void {
-  activeStore?.syncFromInMemoryStores()
+export interface InitPersistenceOptions {
+  databaseUrl?: string
+  sqliteDbPath?: string
+  /** Injected PostgreSQL pool/executor (used by tests; production builds one from databaseUrl). */
+  pgPool?: PgPoolLike
+  onSyncError?: (error: Error) => void
 }
 
-export function closePersistence(): void {
-  if (!activeStore) return
-  try {
-    activeStore.syncFromInMemoryStores()
-  } finally {
-    activeStore.close()
-    activeStore = null
+/**
+ * Select and hydrate the configured store: PostgreSQL when DATABASE_URL is
+ * set (or a pgPool is injected), otherwise SQLite WAL when SQLITE_DB_PATH is
+ * set, otherwise no persistent store (in-memory only).
+ */
+export async function initPersistenceAsync(
+  options: InitPersistenceOptions = {}
+): Promise<PersistenceStore | null> {
+  if (options.pgPool || (options.databaseUrl && options.databaseUrl.trim() !== '')) {
+    if (activeStore) {
+      await activeStore.close()
+      activeStore = null
+    }
+    const store = options.pgPool
+      ? new PostgresStore(options.pgPool, {
+          databaseUrl: options.databaseUrl,
+          onSyncError: options.onSyncError,
+        })
+      : await createPostgresStore(options.databaseUrl!, { onSyncError: options.onSyncError })
+    await store.hydrateInMemoryStores()
+    activeStore = store
+    return store
   }
+  return initPersistence(options.sqliteDbPath)
 }
+
+/** Current configured storage mode, or 'memory' when no store is active. */
+export function getStorageMode(): StorageMode {
+  return activeStore?.storageMode ?? 'memory'
+}
+
+export function syncPersistence(): void | Promise<void> {
+  return activeStore?.syncFromInMemoryStores()
+}
+
+export function closePersistence(): void | Promise<void> {
+  if (!activeStore) return undefined
+  const store = activeStore
+  activeStore = null
+  let maybePromise: void | Promise<void>
+  try {
+    maybePromise = store.syncFromInMemoryStores()
+  } catch {
+    maybePromise = undefined
+  }
+  if (maybePromise instanceof Promise) {
+    return maybePromise
+      .catch(() => undefined)
+      .then(() => store.close())
+  }
+  store.close()
+  return undefined
+}
+

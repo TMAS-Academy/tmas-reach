@@ -5,7 +5,8 @@ import path from 'node:path'
 import { pathToFileURL, URL } from 'node:url'
 import { getConfig, type ApiConfig } from './lib/config.js'
 import { createLogger, type Logger } from './lib/logger.js'
-import { closePersistence, initPersistence, syncPersistence } from './lib/sqliteStore.js'
+import { closePersistence, initPersistence, initPersistenceAsync, syncPersistence } from './lib/sqliteStore.js'
+import { summarizeDatabaseUrl } from './lib/persistence.js'
 import { registerContactRoutes } from './routes/contacts.js'
 import { registerCampaignRoutes } from './routes/campaigns.js'
 import { registerLogRoutes } from './routes/logs.js'
@@ -364,7 +365,7 @@ export function createServerApp(router: Router, options: ServerAppOptions = {}) 
         res.statusCode < 500 &&
         (req.method === 'POST' || req.method === 'PATCH' || req.method === 'PUT' || req.method === 'DELETE')
       ) {
-        syncPersistence()
+        await syncPersistence()
       }
     } catch (err: any) {
       logger.error('unhandled_route_error', {
@@ -499,21 +500,53 @@ export function createManagedServer(portOrOptions?: number | StartServerOptions)
   const logger = opts.logger ?? createLogger({ level: config.logLevel })
   const router = opts.router ?? buildDefaultRouter()
 
-  if (config.sqliteDbPath) {
-    initPersistence(config.sqliteDbPath)
-    logger.info('sqlite_persistence_initialized', { dbPath: config.sqliteDbPath })
+  const startSchedulerIfNeeded = () => {
+    const shouldStartScheduler =
+      opts.enableScheduler ?? (config.nodeEnv !== 'test' && config.schedulerIntervalMs > 0)
+    if (shouldStartScheduler) {
+      startBatchSchedulerLoop({ intervalMs: config.schedulerIntervalMs, logger })
+      logger.info('batch_scheduler_started', { intervalMs: config.schedulerIntervalMs })
+    }
   }
 
-  if (seedBootstrapAdminFromConfig(config)) {
-    syncPersistence()
-    logger.info('bootstrap_admin_seeded', { email: config.bootstrapAdminEmail })
-  }
+  let persistenceReady: Promise<void> | null = null
+  if (config.databaseUrl && config.databaseUrl.trim() !== '') {
+    // PostgreSQL hydration is async; listening and the scheduler wait for it
+    // so routes never serve from a partially loaded in-memory snapshot.
+    persistenceReady = initPersistenceAsync({
+      databaseUrl: config.databaseUrl,
+      sqliteDbPath: config.sqliteDbPath,
+      onSyncError: (err) =>
+        logger.error('postgres_persistence_sync_failed', { error: err.message }),
+    })
+      .then(async () => {
+        logger.info('postgres_persistence_initialized', {
+          databaseUrl: summarizeDatabaseUrl(config.databaseUrl),
+        })
+        if (seedBootstrapAdminFromConfig(config)) {
+          await syncPersistence()
+          logger.info('bootstrap_admin_seeded', { email: config.bootstrapAdminEmail })
+        }
+        startSchedulerIfNeeded()
+      })
+      .catch((err) => {
+        logger.error('postgres_persistence_init_failed', {
+          error: err instanceof Error ? err.message : String(err),
+        })
+        startSchedulerIfNeeded()
+      })
+  } else {
+    if (config.sqliteDbPath) {
+      initPersistence(config.sqliteDbPath)
+      logger.info('sqlite_persistence_initialized', { dbPath: config.sqliteDbPath })
+    }
 
-  const shouldStartScheduler =
-    opts.enableScheduler ?? (config.nodeEnv !== 'test' && config.schedulerIntervalMs > 0)
-  if (shouldStartScheduler) {
-    startBatchSchedulerLoop({ intervalMs: config.schedulerIntervalMs, logger })
-    logger.info('batch_scheduler_started', { intervalMs: config.schedulerIntervalMs })
+    if (seedBootstrapAdminFromConfig(config)) {
+      syncPersistence()
+      logger.info('bootstrap_admin_seeded', { email: config.bootstrapAdminEmail })
+    }
+
+    startSchedulerIfNeeded()
   }
 
   let shutdownController: GracefulShutdownController | null = null
@@ -528,21 +561,32 @@ export function createManagedServer(portOrOptions?: number | StartServerOptions)
   server.headersTimeout = 66_000
   server.requestTimeout = 30_000
 
+  let listenCancelled = false
   shutdownController = createGracefulShutdown(server, {
     logger,
     timeoutMs: opts.shutdownTimeoutMs,
     onShutdown: async () => {
+      listenCancelled = true
       await stopBatchSchedulerLoop()
       await opts.onShutdown?.()
-      closePersistence()
+      await closePersistence()
     },
   })
 
-  server.listen(listenPort, () => {
-    const addr = server.address()
-    const boundPort = typeof addr === 'object' && addr ? addr.port : listenPort
-    logger.info('server_listening', { port: boundPort, env: config.nodeEnv })
-  })
+  const listen = () => {
+    server.listen(listenPort, () => {
+      const addr = server.address()
+      const boundPort = typeof addr === 'object' && addr ? addr.port : listenPort
+      logger.info('server_listening', { port: boundPort, env: config.nodeEnv })
+    })
+  }
+  if (persistenceReady) {
+    void persistenceReady.then(() => {
+      if (!listenCancelled && !server.listening) listen()
+    })
+  } else {
+    listen()
+  }
 
   return {
     server,
