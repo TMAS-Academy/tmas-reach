@@ -374,6 +374,126 @@ describe('Auth Endpoints, Production Guard, User Management & Persistence', () =
     expect(internMeAfter.status).toBe(401)
   })
 
+  it('allows administrators to reset passwords with a one-time temporary password and blocks non-administrators', async () => {
+    const baseUrl = await startTestApp()
+
+    const boot = await fetch(`${baseUrl}/api/auth/bootstrap`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'admin@school.edu',
+        full_name: 'Admin User',
+        password: 'Password123!',
+      }),
+    })
+    const { token: adminToken } = (await boot.json()) as { token: string }
+
+    const createIntern = await fetch(`${baseUrl}/api/users`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        email: 'forgetful@university.edu',
+        full_name: 'Forgetful Intern',
+        role: 'marketing_intern',
+      }),
+    })
+    const created = (await createIntern.json()) as {
+      user: { id: string }
+      temporary_password: string
+    }
+    const originalTempPassword = created.temporary_password
+
+    const internLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'forgetful@university.edu',
+        password: originalTempPassword,
+      }),
+    })
+    expect(internLogin.status).toBe(200)
+    const { token: internToken } = (await internLogin.json()) as { token: string }
+
+    // Non-administrator cannot reset another user's password
+    const internReset = await fetch(`${baseUrl}/api/users/${created.user.id}/reset-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${internToken}`,
+      },
+      body: JSON.stringify({}),
+    })
+    expect(internReset.status).toBe(403)
+
+    // Unauthenticated requests are rejected
+    const anonReset = await fetch(`${baseUrl}/api/users/${created.user.id}/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    })
+    expect(anonReset.status).toBe(401)
+
+    // Unknown user id returns 404 for administrators
+    const missingReset = await fetch(`${baseUrl}/api/users/usr_missing/reset-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({}),
+    })
+    expect(missingReset.status).toBe(404)
+
+    // Administrator can reset; response contains a one-time temporary password
+    const adminReset = await fetch(`${baseUrl}/api/users/${created.user.id}/reset-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({}),
+    })
+    expect(adminReset.status).toBe(200)
+    const resetBody = (await adminReset.json()) as {
+      user: { id: string; email: string }
+      temporary_password: string
+    }
+    expect(resetBody.temporary_password.length).toBeGreaterThanOrEqual(12)
+    expect(resetBody.temporary_password).not.toBe(originalTempPassword)
+    expect(resetBody.user.id).toBe(created.user.id)
+    expect(resetBody.user).not.toHaveProperty('password_hash')
+
+    // Old password no longer works
+    const oldLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'forgetful@university.edu',
+        password: originalTempPassword,
+      }),
+    })
+    expect(oldLogin.status).toBe(401)
+
+    // New temporary password works
+    const newLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'forgetful@university.edu',
+        password: resetBody.temporary_password,
+      }),
+    })
+    expect(newLogin.status).toBe(200)
+
+    // Activity log records the reset
+    const resetLog = activityLogsDb.find((l) => l.action === 'user.password_reset')
+    expect(resetLog).toBeTruthy()
+    expect(resetLog?.entity_id).toBe(created.user.id)
+  })
+
   it('persists users across SQLite restarts, migrates legacy columns, and seeds ADMIN_EMAIL', async () => {
     const dbPath = makeTempDbPath()
 
