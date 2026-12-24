@@ -7,6 +7,7 @@ import {
   generateUnsubscribeToken,
   type ContactRecord,
 } from './contacts.js'
+import { LoginRateLimiter } from '../lib/auth.js'
 import { appendActivityLog } from './logs.js'
 
 export interface SurveyRecord {
@@ -30,9 +31,48 @@ export const surveysDb: SurveyRecord[] = []
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+// Public intake is unauthenticated, so one address gets five submissions a minute.
+// The counter is keyed by address only: no email, no cookies, nothing to opt out of.
+export const surveySubmissionLimiter = new LoginRateLimiter({ maxAttempts: 5, windowMs: 60 * 1000 })
+
+export function resetSurveySubmissionLimiter(): void {
+  surveySubmissionLimiter.clear()
+}
+
+function clientAddress(req: ApiRequest): string {
+  const forwarded = req.headers['x-forwarded-for']
+  const first = Array.isArray(forwarded) ? forwarded[0] : forwarded
+  if (typeof first === 'string' && first.trim()) {
+    return first.split(',')[0].trim()
+  }
+  return req.req.socket.remoteAddress ?? 'unknown'
+}
+
 export function registerSurveyRoutes(router: Router) {
   // POST /api/surveys — Public intake form submission
   router.post('/api/surveys', (req: ApiRequest, res: ApiResponse) => {
+    const address = clientAddress(req)
+    const gate = surveySubmissionLimiter.check(address)
+    if (!gate.allowed) {
+      res.status(429).json({
+        success: false,
+        message: 'Too many submissions from this address. Try again in a minute.',
+        retry_after_seconds: gate.retryAfterSec ?? 60,
+      })
+      return
+    }
+    surveySubmissionLimiter.recordFailure(address)
+
+    if (typeof req.body?.website === 'string' && req.body.website.trim()) {
+      // Honeypot: a real form never fills this hidden field. Answer as if it worked,
+      // so a bot does not learn the field is watched, and store nothing.
+      res.status(202).json({
+        success: true,
+        message: 'Thank you! Your submission has been received by TMAS Academy.',
+      })
+      return
+    }
+
     const {
       email,
       first_name,
